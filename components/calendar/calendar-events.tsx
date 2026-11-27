@@ -23,15 +23,11 @@ export function CalendarEvents() {
 
   async function loadEvents() {
     try {
-      const res = await fetch(
-        "/api/calendar/events"
-      );
+      const res = await fetch("/api/calendar/events");
 
       const data = await res.json();
 
-      setEvents(
-        data.events?.items || []
-      );
+      setEvents(data.events?.items || []);
     } catch (err) {
       console.error(err);
     } finally {
@@ -43,27 +39,17 @@ export function CalendarEvents() {
     const now = new Date();
 
     const today = events.filter((event) => {
-      const start = new Date(
-        event.start?.dateTime
-      );
+      const start = new Date(event.start?.dateTime);
 
-      return (
-        start.toDateString() ===
-        now.toDateString()
-      );
+      return start.toDateString() === now.toDateString();
     });
 
     const week = events.filter((event) => {
-      const start = new Date(
-        event.start?.dateTime
-      );
+      const start = new Date(event.start?.dateTime);
 
-      const diff =
-        start.getTime() -
-        now.getTime();
+      const diff = start.getTime() - now.getTime();
 
-      const days =
-        diff / (1000 * 60 * 60 * 24);
+      const days = diff / (1000 * 60 * 60 * 24);
 
       return days >= 0 && days <= 7;
     });
@@ -78,9 +64,7 @@ export function CalendarEvents() {
   if (loading) {
     return (
       <div className="mx-auto max-w-6xl px-6 py-10">
-
         <div className="space-y-6">
-
           <div className="h-8 w-48 rounded bg-muted animate-pulse" />
 
           <div className="grid gap-4 md:grid-cols-3">
@@ -90,123 +74,82 @@ export function CalendarEvents() {
               </Card>
             ))}
           </div>
-
         </div>
-
       </div>
     );
   }
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-8">
-
       {/* HEADER */}
 
       <div className="mb-8">
-
-        <h1 className="text-3xl font-semibold">
-          Calendar
-        </h1>
+        <h1 className="text-3xl font-semibold">Calendar</h1>
 
         <p className="text-muted-foreground mt-2">
-          Manage meetings extracted and
-          scheduled by OneClick.
+          Manage meetings extracted and scheduled by OneClick.
         </p>
-
       </div>
 
       {/* STATS */}
 
       <div className="grid gap-4 mb-8 md:grid-cols-3">
-
         <Card>
           <CardContent className="p-5">
-
             <div className="flex items-center justify-between">
-
               <div>
-                <p className="text-sm text-muted-foreground">
-                  Total Meetings
-                </p>
+                <p className="text-sm text-muted-foreground">Total Meetings</p>
 
-                <p className="mt-1 text-3xl font-semibold">
-                  {stats.total}
-                </p>
+                <p className="mt-1 text-3xl font-semibold">{stats.total}</p>
               </div>
 
               <CalendarDays className="h-6 w-6 text-muted-foreground" />
-
             </div>
-
           </CardContent>
         </Card>
 
         <Card>
           <CardContent className="p-5">
-
             <div className="flex items-center justify-between">
-
               <div>
-                <p className="text-sm text-muted-foreground">
-                  Today
-                </p>
+                <p className="text-sm text-muted-foreground">Today</p>
 
-                <p className="mt-1 text-3xl font-semibold">
-                  {stats.today}
-                </p>
+                <p className="mt-1 text-3xl font-semibold">{stats.today}</p>
               </div>
 
               <Clock className="h-6 w-6 text-muted-foreground" />
-
             </div>
-
           </CardContent>
         </Card>
 
         <Card>
           <CardContent className="p-5">
-
             <div className="flex items-center justify-between">
-
               <div>
-                <p className="text-sm text-muted-foreground">
-                  Next 7 Days
-                </p>
+                <p className="text-sm text-muted-foreground">Next 7 Days</p>
 
-                <p className="mt-1 text-3xl font-semibold">
-                  {stats.week}
-                </p>
+                <p className="mt-1 text-3xl font-semibold">{stats.week}</p>
               </div>
 
               <Activity className="h-6 w-6 text-muted-foreground" />
-
             </div>
-
           </CardContent>
         </Card>
-
       </div>
 
       {/* EMPTY */}
 
       {events.length === 0 && (
         <Card>
-
           <CardContent className="py-20 text-center">
-
             <Calendar className="mx-auto mb-5 h-12 w-12 text-muted-foreground" />
 
-            <h3 className="text-lg font-medium">
-              No meetings scheduled
-            </h3>
+            <h3 className="text-lg font-medium">No meetings scheduled</h3>
 
             <p className="mt-2 text-sm text-muted-foreground">
-              Meetings created from email
-              actions will appear here.
+              Meetings created from email actions will appear here.
             </p>
-
           </CardContent>
-
         </Card>
       )}
 
@@ -214,11 +157,8 @@ export function CalendarEvents() {
 
       {events.length > 0 && (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-
           {events.map((event) => {
-            const start = new Date(
-              event.start?.dateTime
-            );
+            const start = new Date(event.start?.dateTime);
 
             return (
               <Card
@@ -226,63 +166,41 @@ export function CalendarEvents() {
                 className="transition-all hover:-translate-y-1 hover:shadow-md"
               >
                 <CardContent className="p-5">
-
                   <div className="space-y-5">
-
                     <div>
-
                       <p className="line-clamp-2 font-medium text-base">
-                        {event.summary ||
-                          "Untitled Meeting"}
+                        {event.summary || "Untitled Meeting"}
                       </p>
-
                     </div>
 
                     <div className="space-y-3">
-
                       <div className="flex items-center gap-2 text-sm text-muted-foreground">
-
                         <Calendar className="h-4 w-4" />
 
                         {start.toLocaleDateString()}
                       </div>
 
                       <div className="flex items-center gap-2 text-sm text-muted-foreground">
-
                         <Clock className="h-4 w-4" />
 
-                        {start.toLocaleTimeString(
-                          [],
-                          {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          }
-                        )}
+                        {start.toLocaleTimeString([], {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
                       </div>
-
                     </div>
 
-                    <Button
-                      asChild
-                      variant="outline"
-                      className="w-full"
-                    >
-                      <a
-                        href={event.htmlLink}
-                        target="_blank"
-                      >
+                    <Button asChild variant="outline" className="w-full">
+                      <a href={event.htmlLink} target="_blank">
                         <ExternalLink className="mr-2 h-4 w-4" />
                         Open Event
                       </a>
                     </Button>
-
                   </div>
-
                 </CardContent>
               </Card>
             );
           })}
-
         </div>
       )}
     </div>

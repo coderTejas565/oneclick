@@ -1,129 +1,125 @@
-import { corsair } from "@/corsair";
+import { getGoogleClient } from "@/lib/google/client";
+
+import { getGoogleAccountCredentialsForUser } from "@/db/repositories/google-account.repository";
+
+import {
+  getEmailByProviderMessageId,
+  saveProcessedEmail,
+} from "@/db/repositories/email.repository";
+
 import { normalizeEmail } from "../email/normalize";
 import { classifyEmail } from "../ai/classifyEmail";
 import { cleanEmail } from "../email/cleanEmail";
-import { EMAIL_STATUS } from "@/constants/email-status";
 
-import { getConnection } from "@/db/repositories/integration.repository";
+const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.modify";
 
-import {
-  getEmailById,
-  saveEmail,
-} from "@/db/repositories/email.repository";
-
-export async function processEmail(userId: string,emailId: string) {
-  const tenant = corsair.withTenant(userId);
-
-   const connection =
-  await getConnection(
-    userId,
-    "gmail"
-  );
-
-
- if(!connection?.connected){
-   throw new Error(
-    "Gmail not connected"
-   );
- }
+export async function processEmail(userId: string, emailId: string) {
   try {
-    // 1. DB FIRST (FAST PATH)
-    const existingEmail = await getEmailById(
+    // 1. Resolve the connected Gmail account.
+    const account = await getGoogleAccountCredentialsForUser(
       userId,
-      emailId
+      GMAIL_SCOPE,
+    );
+
+    if (!account) {
+      throw new Error("No connected Google account with Gmail access");
+    }
+
+    // 2. Check whether this Gmail message is already persisted.
+    const existingEmail = await getEmailByProviderMessageId(
+      account.id,
+      emailId,
     );
 
     if (existingEmail) {
-      return existingEmail;
+      return existingEmail.email;
     }
 
-    // 2. FETCH FROM GMAIL (CORRECT CORSAIR USAGE)
-    const rawEmail =
-      await tenant.gmail.api.messages.get({
-        id: emailId,
-      });
+    // 3. Get a Gmail client for this exact account.
+    const gmail = await getGoogleClient(userId, "gmail", account.id);
+
+    // 4. Fetch the complete Gmail message.
+    const response = await gmail.users.messages.get({
+      userId: "me",
+      id: emailId,
+      format: "full",
+    });
+
+    const rawEmail = response.data;
 
     if (!rawEmail) {
       throw new Error("Email not found in Gmail");
     }
 
-    // 3. NORMALIZE
+    // 5. Normalize the Gmail response.
     const normalized = normalizeEmail(rawEmail);
 
-    // 4. CLEAN BODY
-    normalized.body = cleanEmail(normalized.body);
+    if (!normalized.providerThreadId) {
+      throw new Error("Gmail message has no thread ID");
+    }
 
-    if (!normalized?.body && !normalized?.subject) {
+    if (!normalized.fromAddress.email) {
+      throw new Error("Gmail message has no valid sender address");
+    }
+
+    // 6. Clean the message body.
+    normalized.bodyText = cleanEmail(normalized.bodyText ?? "");
+
+    if (!normalized.bodyText && !normalized.subject) {
       throw new Error("Invalid normalized email");
     }
 
-    // 5. AI CLASSIFICATION
-let analysis;
+    // 7. Classify the email.
+    // classifyEmail already provides a fallback on AI failures.
+    const analysis = await classifyEmail({
+      subject: normalized.subject ?? "",
+      body: normalized.bodyText ?? "",
+    });
 
-try {
+    // 8. Extract the first meaningful suggested action.
+    type EmailAction = {
+      type: string;
+      title?: string;
+      details?: string;
+    };
 
- analysis =
-  await classifyEmail(normalized);
+    const actions: EmailAction[] = Array.isArray(analysis.actions)
+      ? analysis.actions
+      : [];
 
-} catch(err){
+    const firstAction = actions.find(
+      (action: EmailAction) => action.type !== "none",
+    );
 
- console.error(
-  "AI failed",
-  emailId
- );
+    const suggestedAction = firstAction
+      ? [firstAction.type, firstAction.title, firstAction.details]
+          .filter(Boolean)
+          .join(": ")
+      : null;
 
- analysis = {
-   category:"unknown",
-   priority:"low",
-   summary:"AI unavailable",
-   actionRequired:false
- };
-
-}
-
-    // 6. SAVE TO DB (NO gmailId — USE id ONLY)
-const savedEmail =
-await saveEmail({
-
-  userId,
-
-  id: emailId,
-
-  threadId:
-    normalized.threadId,
-
-  from:
-    normalized.from,
-
-  to:
-    normalized.to,
-
-  subject:
-    normalized.subject,
-
-  snippet:
-    normalized.snippet,
-
-  body:
-    normalized.body,
-
-  category:
-    analysis.category,
-
-  priority:
-    analysis.priority,
-
-  summary:
-    analysis.summary,
-
-  actionRequired:
-    analysis.actionRequired,
-
-  status:
-    analysis.actionRequired
-      ? EMAIL_STATUS.PENDING
-      : EMAIL_STATUS.DONE,
-});
+    // 9. Persist email, thread and classification atomically.
+    const savedEmail = await saveProcessedEmail({
+      ...normalized,
+      googleAccountId: account.id,
+      classification: {
+        category: analysis.category,
+        priority: analysis.priority,
+        summary: analysis.summary ?? null,
+        actionRequired: analysis.actionRequired,
+        suggestedAction,
+        confidence:
+          typeof analysis.confidence === "number" &&
+          Number.isFinite(analysis.confidence) &&
+          analysis.confidence >= 0 &&
+          analysis.confidence <= 1
+            ? analysis.confidence
+            : null,
+        modelProvider: "google",
+        modelName: "gemini-2.5-flash",
+        promptVersion: "v1",
+        metadata: analysis,
+      },
+    });
 
     return savedEmail;
   } catch (error) {
@@ -131,7 +127,7 @@ await saveEmail({
 
     throw new Error(
       "Failed to process email: " +
-        (error as Error).message
+        (error instanceof Error ? error.message : "Unknown error"),
     );
   }
 }

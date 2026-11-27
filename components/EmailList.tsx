@@ -18,84 +18,61 @@ export default function EmailList({
   selectedEmail: Email;
   onSelectEmail: (email: Email) => void;
 }) {
-
-
-return (
-
-<div className="
+  return (
+    <div
+      className="
 w-[380px]
 border-r
 bg-background
-">
+"
+    >
+      {/* HEADER */}
 
-
-
-{/* HEADER */}
-
-<div className="
+      <div
+        className="
 p-4
 border-b
-">
-
-<h2 className="
+"
+      >
+        <h2
+          className="
 font-semibold
 text-base
-">
+"
+        >
+          Inbox
+        </h2>
 
-Inbox
-
-</h2>
-
-
-<p className="
+        <p
+          className="
 text-xs
 text-muted-foreground
 mt-1
-">
+"
+        >
+          {emails.length} emails
+        </p>
+      </div>
 
-{emails.length} emails
-
-</p>
-
-
-</div>
-
-
-
-
-
-<ScrollArea
-className="
+      <ScrollArea
+        className="
 h-[calc(100vh-80px)]
 "
->
-
-
-<div className="
+      >
+        <div
+          className="
 p-3
 space-y-3
-">
+"
+        >
+          {emails.map((email) => {
+            const isSelected = selectedEmail?.id === email.id;
 
-
-
-{
-emails.map((email)=>{
-
-
-const isSelected =
-selectedEmail?.id === email.id;
-
-
-
-return (
-
-<Card
-
-key={email.id}
-
-onClick={()=>onSelectEmail(email)}
-
-className={`
+            return (
+              <Card
+                key={email.id}
+                onClick={() => onSelectEmail(email)}
+                className={`
 cursor-pointer
 p-4
 rounded-xl
@@ -106,117 +83,68 @@ shadow-none
 hover:bg-muted/40
 hover:shadow-sm
 
-${
-isSelected
-
-?
-
-"border-primary bg-muted"
-
-:
-
-"border-border bg-card"
-
-}
+${isSelected ? "border-primary bg-muted" : "border-border bg-card"}
 `}
-
->
-
-
-
-<div className="
+              >
+                <div
+                  className="
 space-y-2
-">
-
-
-
-<div className="
+"
+                >
+                  <div
+                    className="
 flex
 justify-between
 gap-3
-">
-
-
-<h3 className="
+"
+                  >
+                    <h3
+                      className="
 font-medium
 text-sm
 line-clamp-1
-">
+"
+                    >
+                      {email.subject}
+                    </h3>
 
-{email.subject}
-
-</h3>
-
-
-
-<span className="
+                    <span
+                      className="
 text-[10px]
 text-muted-foreground
 shrink-0
-">
+"
+                    >
+                      now
+                    </span>
+                  </div>
 
-now
-
-</span>
-
-
-</div>
-
-
-
-
-
-<p className="
+                  <p
+                    className="
 text-xs
 text-muted-foreground
 truncate
-">
+"
+                  >
+                    {email.from}
+                  </p>
 
-{email.from}
-
-</p>
-
-
-
-
-
-<p className="
+                  <p
+                    className="
 text-xs
 text-muted-foreground
 line-clamp-2
 leading-relaxed
-">
-
-{email.body}
-
-</p>
-
-
-
-</div>
-
-
-
-</Card>
-
-)
-
-
-})
-
-}
-
-
-
-</div>
-
-
-</ScrollArea>
-
-
-
-</div>
-
-)
-
+"
+                  >
+                    {email.body}
+                  </p>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      </ScrollArea>
+    </div>
+  );
 }

@@ -26,15 +26,10 @@ Requirements:
   const result = await generateText(prompt);
 
   if (!result) {
-    throw new Error(
-      "AI failed to generate reply"
-    );
+    throw new Error("AI failed to generate reply");
   }
 
-  console.log(
-    "Generated Reply:",
-    result
-  );
+  console.log("Generated Reply:", result);
 
   return result.trim();
 }

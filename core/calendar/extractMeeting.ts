@@ -1,13 +1,9 @@
 import { generateText } from "@/core/ai/client";
 
-
-export async function extractMeeting(
-  email: {
-    subject: string | null;
-    body: string | null;
-  }
-) {
-
+export async function extractMeeting(email: {
+  subject: string | null;
+  body: string | null;
+}) {
   const prompt = `
 
 You are an AI scheduling assistant.
@@ -61,57 +57,35 @@ Rules:
 
 `;
 
-
-  const response =
-    await generateText(prompt);
-
-
+  const response = await generateText(prompt);
 
   if (!response) {
-
     return {
-      detected:false,
-      title:"",
-      date:"",
-      startTime:"",
-      endTime:"",
+      detected: false,
+      title: "",
+      date: "",
+      startTime: "",
+      endTime: "",
     };
-
   }
 
-
-
-  const cleaned =
-    response
-      .replace(/```json/g,"")
-      .replace(/```/g,"")
-      .trim();
-
-
+  const cleaned = response
+    .replace(/```json/g, "")
+    .replace(/```/g, "")
+    .trim();
 
   try {
-
     return JSON.parse(cleaned);
-
-
-  } catch(error){
-
-
-    console.error(
-      "MEETING JSON ERROR:",
-      cleaned
-    );
-
+  } catch (error) {
+    console.error("MEETING JSON ERROR:", cleaned);
 
     return {
-      detected:false,
-      title:"",
-      date:"",
-      startTime:"",
-      endTime:"",
-      needsScheduling:true
+      detected: false,
+      title: "",
+      date: "",
+      startTime: "",
+      endTime: "",
+      needsScheduling: true,
     };
-
   }
-
 }

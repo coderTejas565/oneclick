@@ -1,78 +1,172 @@
+import { randomUUID } from "node:crypto";
+import { and, eq, lte, ne, or } from "drizzle-orm";
+
 import { db } from "@/db/db";
-import { syncState } from "@/db/sync-state.schema";
-import { eq } from "drizzle-orm";
+import { syncStates } from "@/db/sync-schema";
 
+const GMAIL_RESOURCE_TYPE = "gmail";
+const GMAIL_RESOURCE_KEY = "mailbox";
 
-export async function getSyncState(
-  userId: string
-) {
-  const result = await db
+const DEFAULT_LEASE_DURATION_MS = 5 * 60 * 1000;
+
+export async function getGmailSyncState(googleAccountId: string) {
+  const [state] = await db
     .select()
-    .from(syncState)
+    .from(syncStates)
     .where(
-      eq(
-        syncState.userId,
-        userId
-      )
-    );
+      and(
+        eq(syncStates.googleAccountId, googleAccountId),
+        eq(syncStates.resourceType, GMAIL_RESOURCE_TYPE),
+        eq(syncStates.resourceKey, GMAIL_RESOURCE_KEY),
+      ),
+    )
+    .limit(1);
 
-  return result[0] ?? null;
+  return state ?? null;
 }
 
-export async function createSyncState(
- userId:string
-) {
+export async function ensureGmailSyncState(googleAccountId: string) {
+  const [created] = await db
+    .insert(syncStates)
+    .values({
+      googleAccountId,
+      resourceType: GMAIL_RESOURCE_TYPE,
+      resourceKey: GMAIL_RESOURCE_KEY,
+      status: "idle",
+    })
+    .onConflictDoNothing({
+      target: [
+        syncStates.googleAccountId,
+        syncStates.resourceType,
+        syncStates.resourceKey,
+      ],
+    })
+    .returning();
 
- const result =
- await db
- .insert(syncState)
- .values({
-   id:crypto.randomUUID(),
-   userId,
-   status:"idle",
- })
- .onConflictDoNothing()
- .returning();
-
-
- return result[0] ?? 
-   await getSyncState(userId);
-
+  return created ?? getGmailSyncState(googleAccountId);
 }
 
-export async function updateSyncState(
-  userId: string,
-  data: Partial<
-    typeof syncState.$inferInsert
-  >
+export async function acquireGmailSyncLease(
+  googleAccountId: string,
+  leaseDurationMs = DEFAULT_LEASE_DURATION_MS,
 ) {
-  const result = await db
-    .update(syncState)
+  const state = await ensureGmailSyncState(googleAccountId);
+
+  if (!state) {
+    throw new Error("Failed to initialize Gmail sync state");
+  }
+
+  const now = new Date();
+  const leaseToken = randomUUID();
+  const leaseExpiresAt = new Date(now.getTime() + leaseDurationMs);
+
+  const [acquired] = await db
+    .update(syncStates)
     .set({
-      ...data,
-      updatedAt: new Date(),
+      status: "running",
+      leaseToken,
+      leaseExpiresAt,
+      lastErrorCode: null,
+      updatedAt: now,
     })
     .where(
-      eq(
-        syncState.userId,
-        userId
-      )
+      and(
+        eq(syncStates.id, state.id),
+        or(
+          ne(syncStates.status, "running"),
+          lte(syncStates.leaseExpiresAt, now),
+        ),
+      ),
     )
     .returning();
 
-  return result[0];
-}
-
-
-export async function ensureSyncState(
-  userId: string
-) {
-  const existing =
-    await getSyncState(userId);
-
-  if (existing) {
-    return existing;
+  if (!acquired) {
+    return null;
   }
 
-  return createSyncState(userId);
+  return {
+    state: acquired,
+    leaseToken,
+  };
+}
+
+export async function completeGmailSync(
+  syncStateId: string,
+  leaseToken: string,
+  syncCursor?: string | null,
+) {
+  const now = new Date();
+
+  const [completed] = await db
+    .update(syncStates)
+    .set({
+      status: "idle",
+      leaseToken: null,
+      leaseExpiresAt: null,
+      lastSuccessAt: now,
+      lastErrorCode: null,
+      ...(syncCursor !== undefined ? { syncCursor } : {}),
+      updatedAt: now,
+    })
+    .where(
+      and(
+        eq(syncStates.id, syncStateId),
+        eq(syncStates.leaseToken, leaseToken),
+        eq(syncStates.status, "running"),
+      ),
+    )
+    .returning();
+
+  return completed ?? null;
+}
+
+export async function failGmailSync(
+  syncStateId: string,
+  leaseToken: string,
+  errorCode: string,
+) {
+  const [failed] = await db
+    .update(syncStates)
+    .set({
+      status: "failed",
+      leaseToken: null,
+      leaseExpiresAt: null,
+      lastErrorCode: errorCode,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(syncStates.id, syncStateId),
+        eq(syncStates.leaseToken, leaseToken),
+        eq(syncStates.status, "running"),
+      ),
+    )
+    .returning();
+
+  return failed ?? null;
+}
+
+export async function renewGmailSyncLease(
+  syncStateId: string,
+  leaseToken: string,
+  leaseDurationMs = DEFAULT_LEASE_DURATION_MS,
+) {
+  const now = new Date();
+
+  const [renewed] = await db
+    .update(syncStates)
+    .set({
+      leaseExpiresAt: new Date(now.getTime() + leaseDurationMs),
+      updatedAt: now,
+    })
+    .where(
+      and(
+        eq(syncStates.id, syncStateId),
+        eq(syncStates.leaseToken, leaseToken),
+        eq(syncStates.status, "running"),
+      ),
+    )
+    .returning();
+
+  return renewed ?? null;
 }

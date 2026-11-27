@@ -1,461 +1,250 @@
-"use client"
+"use client";
 
-import { Card } from "@/components/ui/card"
+import { Card } from "@/components/ui/card";
 
-import {
-  X,
-  Check,
-  ArrowRight,
-  Clock,
-  Sparkles,
-  Zap
-} from "lucide-react"
+import { X, Check, ArrowRight, Clock, Sparkles, Zap } from "lucide-react";
 
-import { motion } from "framer-motion"
+import { motion } from "framer-motion";
 
-
-
-export default function Productivity(){
-
-
-return (
-
-<section
-
-className="
+export default function Productivity() {
+  return (
+    <section
+      className="
 relative
 py-28
 px-6
 overflow-hidden
 "
-
->
-
-
-<div className="
+    >
+      <div
+        className="
 max-w-6xl
 mx-auto
 "
-
->
-
-
-
-
-
-<motion.div
-
-initial={{
-opacity:0,
-y:30
-}}
-
-whileInView={{
-opacity:1,
-y:0
-}}
-
-viewport={{
-once:true
-}}
-
-className="
+      >
+        <motion.div
+          initial={{
+            opacity: 0,
+            y: 30,
+          }}
+          whileInView={{
+            opacity: 1,
+            y: 0,
+          }}
+          viewport={{
+            once: true,
+          }}
+          className="
 text-center
 max-w-3xl
 mx-auto
 "
-
->
-
-
-<p className="
+        >
+          <p
+            className="
 text-xs
 uppercase
 tracking-[0.3em]
 text-muted-foreground
 "
+          >
+            Productivity
+          </p>
 
->
-
-Productivity
-
-</p>
-
-
-
-<h2 className="
+          <h2
+            className="
 mt-5
 text-5xl
 md:text-6xl
 font-bold
 tracking-tight
 "
+          >
+            Less inbox.
+            <br />
+            <span className="text-gradient">More progress.</span>
+          </h2>
 
->
-
-Less inbox.
-
-<br/>
-
-<span className="text-gradient">
-More progress.
-</span>
-
-</h2>
-
-
-
-<p className="
+          <p
+            className="
 mt-5
 text-lg
 text-muted-foreground
 "
+          >
+            OneClick removes repetitive email work and turns conversations into
+            completed outcomes.
+          </p>
+        </motion.div>
 
->
-
-OneClick removes repetitive email work and
-turns conversations into completed outcomes.
-
-</p>
-
-
-</motion.div>
-
-
-
-
-
-
-
-<div className="
+        <div
+          className="
 mt-16
 grid
 md:grid-cols-[1fr_auto_1fr]
 gap-6
 items-center
 "
+        >
+          {/* before */}
 
->
-
-
-
-
-
-
-
-
-{/* before */}
-
-
-
-<CompareCard>
-
-<h3 className="
+          <CompareCard>
+            <h3
+              className="
 text-xl
 font-semibold
-">
+"
+            >
+              Before OneClick
+            </h3>
 
-Before OneClick
-
-</h3>
-
-
-<p className="
+            <p
+              className="
 mt-2
 text-sm
 text-muted-foreground
-">
+"
+            >
+              Manual inbox management slows everything down.
+            </p>
 
-Manual inbox management slows everything down.
-
-</p>
-
-
-
-<div className="
+            <div
+              className="
 mt-8
 space-y-5
 "
+            >
+              <Item icon={<X />} text="Hundreds of unread emails" />
 
->
+              <Item icon={<X />} text="Searching for important messages" />
 
+              <Item icon={<X />} text="Repeating the same replies" />
 
-<Item
-icon={<X/>}
-text="Hundreds of unread emails"
-/>
+              <Item icon={<X />} text="Missing deadlines and meetings" />
+            </div>
 
-
-<Item
-icon={<X/>}
-text="Searching for important messages"
-/>
-
-
-<Item
-icon={<X/>}
-text="Repeating the same replies"
-/>
-
-
-<Item
-icon={<X/>}
-text="Missing deadlines and meetings"
-/>
-
-
-
-</div>
-
-
-
-<div className="
+            <div
+              className="
 mt-8
 rounded-2xl
 border
 p-4
 bg-background/50
 "
-
->
-
-
-<p className="
+            >
+              <p
+                className="
 text-sm
 text-muted-foreground
-">
+"
+              >
+                Time lost every day
+              </p>
 
-Time lost every day
-
-</p>
-
-
-<p className="
+              <p
+                className="
 text-3xl
 font-bold
 mt-1
-">
+"
+              >
+                2+ hrs
+              </p>
+            </div>
+          </CompareCard>
 
-2+ hrs
+          {/* arrow */}
 
-</p>
-
-
-</div>
-
-
-
-</CompareCard>
-
-
-
-
-
-
-
-
-
-
-{/* arrow */}
-
-
-
-<motion.div
-
-animate={{
-x:[-5,5,-5]
-}}
-
-transition={{
-duration:2,
-repeat:Infinity
-}}
-
-className="
+          <motion.div
+            animate={{
+              x: [-5, 5, -5],
+            }}
+            transition={{
+              duration: 2,
+              repeat: Infinity,
+            }}
+            className="
 hidden
 md:flex
 justify-center
 "
+          >
+            <ArrowRight />
+          </motion.div>
 
->
+          {/* after */}
 
-<ArrowRight/>
-
-</motion.div>
-
-
-
-
-
-
-
-
-
-
-{/* after */}
-
-
-
-<CompareCard>
-
-
-<h3 className="
+          <CompareCard>
+            <h3
+              className="
 text-xl
 font-semibold
-">
+"
+            >
+              With OneClick
+            </h3>
 
-With OneClick
-
-</h3>
-
-
-
-<p className="
+            <p
+              className="
 mt-2
 text-sm
 text-muted-foreground
-">
+"
+            >
+              AI handles the busy work automatically.
+            </p>
 
-AI handles the busy work automatically.
-
-</p>
-
-
-
-
-
-
-<div className="
+            <div
+              className="
 mt-8
 space-y-5
 "
+            >
+              <Item icon={<Check />} text="AI detects priority tasks" />
 
->
+              <Item icon={<Check />} text="Replies created instantly" />
 
+              <Item icon={<Check />} text="Meetings organized" />
 
+              <Item icon={<Check />} text="Actions completed faster" />
+            </div>
 
-<Item
-icon={<Check/>}
-text="AI detects priority tasks"
-/>
-
-
-
-<Item
-icon={<Check/>}
-text="Replies created instantly"
-/>
-
-
-
-<Item
-icon={<Check/>}
-text="Meetings organized"
-/>
-
-
-
-<Item
-icon={<Check/>}
-text="Actions completed faster"
-/>
-
-
-
-</div>
-
-
-
-
-
-
-
-<div className="
+            <div
+              className="
 mt-8
 grid
 grid-cols-2
 gap-3
 "
+            >
+              <MiniStat icon={<Zap size={15} />} value="10x" text="faster" />
 
->
-
-
-<MiniStat
-icon={<Zap size={15}/>}
-value="10x"
-text="faster"
-/>
-
-
-<MiniStat
-icon={<Clock size={15}/>}
-value="24/7"
-text="automation"
-/>
-
-
-</div>
-
-
-
-
-
-</CompareCard>
-
-
-
-
-
-
-
-</div>
-
-
-
-
-
-</div>
-
-</section>
-
-)
-
+              <MiniStat
+                icon={<Clock size={15} />}
+                value="24/7"
+                text="automation"
+              />
+            </div>
+          </CompareCard>
+        </div>
+      </div>
+    </section>
+  );
 }
 
-
-
-
-
-
-
-
-
-function CompareCard({
-children
-}:{
-children:React.ReactNode
-}){
-
-
-return (
-
-<motion.div
-
-whileHover={{
-y:-8
-}}
-
-transition={{
-type:"spring",
-stiffness:180
-}}
-
->
-
-
-<Card
-
-className="
+function CompareCard({ children }: { children: React.ReactNode }) {
+  return (
+    <motion.div
+      whileHover={{
+        y: -8,
+      }}
+      transition={{
+        type: "spring",
+        stiffness: 180,
+      }}
+    >
+      <Card
+        className="
 relative
 overflow-hidden
 
@@ -470,51 +259,24 @@ border
 backdrop-blur-xl
 
 "
-
->
-
-
-{children}
-
-
-</Card>
-
-
-</motion.div>
-
-)
-
+      >
+        {children}
+      </Card>
+    </motion.div>
+  );
 }
 
-
-
-
-
-
-
-
-
-function Item({
-icon,
-text
-}:{
-icon:React.ReactNode,
-text:string
-}){
-
-
-return (
-
-<div className="
+function Item({ icon, text }: { icon: React.ReactNode; text: string }) {
+  return (
+    <div
+      className="
 flex
 items-center
 gap-3
 "
-
->
-
-
-<div className="
+    >
+      <div
+        className="
 h-8
 w-8
 
@@ -528,98 +290,61 @@ flex
 items-center
 justify-center
 "
+      >
+        {icon}
+      </div>
 
->
-
-
-{icon}
-
-
-</div>
-
-
-
-<span className="
+      <span
+        className="
 text-sm
 text-muted-foreground
 "
-
->
-
-{text}
-
-</span>
-
-
-
-</div>
-
-)
-
+      >
+        {text}
+      </span>
+    </div>
+  );
 }
 
-
-
-
-
-
-
-
-
 function MiniStat({
-icon,
-value,
-text
-}:{
-icon:React.ReactNode,
-value:string,
-text:string
-}){
-
-
-return (
-
-<div className="
+  icon,
+  value,
+  text,
+}: {
+  icon: React.ReactNode;
+  value: string;
+  text: string;
+}) {
+  return (
+    <div
+      className="
 rounded-xl
 border
 p-3
 bg-background/40
 "
-
->
-
-<div className="
+    >
+      <div
+        className="
 flex
 items-center
 gap-2
 text-muted-foreground
 "
+      >
+        {icon}
 
->
+        <span className="text-xs">{text}</span>
+      </div>
 
-{icon}
-
-<span className="text-xs">
-{text}
-</span>
-
-</div>
-
-
-<p className="
+      <p
+        className="
 mt-2
 font-bold
 "
-
->
-
-{value}
-
-</p>
-
-
-</div>
-
-)
-
+      >
+        {value}
+      </p>
+    </div>
+  );
 }

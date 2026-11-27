@@ -1,7 +1,4 @@
-export const emailPrompt = (
-subject: string,
-body: string
-) => `
+export const emailPrompt = (subject: string, body: string) => `
 You are an AI email analysis engine.
 
 Your job is to understand an email and return structured JSON.

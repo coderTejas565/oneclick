@@ -2,512 +2,205 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-
 @custom-variant dark (&:is(.dark *));
 
-
-
 @theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
 
---color-background: var(--background);
---color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
 
---color-card: var(--card);
---color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
 
---color-primary: var(--primary);
---color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
 
---color-secondary: var(--secondary);
---color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
 
---color-muted: var(--muted);
---color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 
---color-border: var(--border);
---color-input: var(--input);
---color-ring: var(--ring);
-
---radius-lg: 1rem;
---radius-xl: 1.5rem;
-
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
 }
-
-
-
-
-
 
 /* LIGHT */
 
 :root {
+  --background: #ffffff;
+  --foreground: #000000;
 
---background: #ffffff;
---foreground: #000000;
+  --card: rgba(255, 255, 255, 0.65);
 
+  --card-foreground: #000000;
 
---card:
-rgba(255,255,255,0.65);
+  --popover: rgba(255, 255, 255, 0.9);
 
---card-foreground:
-#000000;
+  --popover-foreground: #000000;
 
+  --primary: #000000;
 
---popover:
-rgba(255,255,255,0.9);
+  --primary-foreground: #ffffff;
 
---popover-foreground:
-#000000;
+  --secondary: #f4f4f5;
 
+  --secondary-foreground: #000000;
 
+  --muted: #f5f5f5;
 
---primary:
-#000000;
+  --muted-foreground: #555555;
 
---primary-foreground:
-#ffffff;
+  --accent: #eeeeee;
 
+  --accent-foreground: #000000;
 
+  --border: rgba(0, 0, 0, 0.12);
 
---secondary:
-#f4f4f5;
+  --input: rgba(0, 0, 0, 0.12);
 
---secondary-foreground:
-#000000;
+  --ring: rgba(0, 0, 0, 0.4);
 
-
-
---muted:
-#f5f5f5;
-
---muted-foreground:
-#555555;
-
-
-
---accent:
-#eeeeee;
-
---accent-foreground:
-#000000;
-
-
-
---border:
-rgba(0,0,0,0.12);
-
-
---input:
-rgba(0,0,0,0.12);
-
-
-
---ring:
-rgba(0,0,0,0.4);
-
-
---radius:
-1rem;
-
+  --radius: 1rem;
 }
-
-
-
-
-
 
 .dark {
+  --background: #000000;
 
+  --foreground: #ededed;
 
---background:
-#000000;
+  --card: rgba(255, 255, 255, 0.04);
 
+  --card-foreground: #ededed;
 
---foreground:
-#EDEDED;
+  --popover: #050505;
 
+  --popover-foreground: #ededed;
 
+  --primary: #ededed;
 
+  --primary-foreground: #000000;
 
+  --secondary: #111111;
 
---card:
-rgba(255,255,255,0.04);
+  --secondary-foreground: #ededed;
 
+  --muted: #111111;
 
---card-foreground:
-#EDEDED;
+  --muted-foreground: #9a9a9a;
 
+  --accent: #151515;
 
+  --accent-foreground: #ededed;
 
+  --border: rgba(237, 237, 237, 0.14);
 
+  --input: rgba(237, 237, 237, 0.14);
 
---popover:
-#050505;
-
-
---popover-foreground:
-#EDEDED;
-
-
-
-
-
-
---primary:
-#EDEDED;
-
-
---primary-foreground:
-#000000;
-
-
-
-
-
-
---secondary:
-#111111;
-
-
---secondary-foreground:
-#EDEDED;
-
-
-
-
-
-
-
---muted:
-#111111;
-
-
---muted-foreground:
-#9A9A9A;
-
-
-
-
-
-
---accent:
-#151515;
-
-
---accent-foreground:
-#EDEDED;
-
-
-
-
-
-
-
---border:
-rgba(237,237,237,0.14);
-
-
-
---input:
-rgba(237,237,237,0.14);
-
-
-
-
---ring:
-rgba(237,237,237,0.5);
-
-
-
+  --ring: rgba(237, 237, 237, 0.5);
 }
-
-
-
-
-
 
 /* DARK */
 
 .dark {
+  --background: #000000;
 
+  --foreground: #ededed;
 
---background:
-#000000;
+  --card: rgba(255, 255, 255, 0.06);
 
+  --card-foreground: #ededed;
 
+  --popover: #0a0a0a;
 
---foreground:
-#ededed;
+  --popover-foreground: #ededed;
 
+  --primary: #ededed;
 
+  --primary-foreground: #000000;
 
+  --secondary: #111111;
 
+  --secondary-foreground: #ededed;
 
---card:
+  --muted: #111111;
 
-rgba(255,255,255,0.06);
+  --muted-foreground: #8a8a8a;
 
+  --accent: #1a1a1a;
 
+  --accent-foreground: #ededed;
 
---card-foreground:
-#ededed;
+  --border: rgba(255, 255, 255, 0.12);
 
+  --input: rgba(255, 255, 255, 0.14);
 
-
-
-
-
---popover:
-#0a0a0a;
-
-
---popover-foreground:
-#ededed;
-
-
-
-
-
---primary:
-#ededed;
-
-
-
---primary-foreground:
-#000000;
-
-
-
-
-
-
---secondary:
-#111111;
-
-
-
---secondary-foreground:
-#ededed;
-
-
-
-
-
-
---muted:
-#111111;
-
-
-
---muted-foreground:
-#8a8a8a;
-
-
-
-
-
-
---accent:
-#1a1a1a;
-
-
-
---accent-foreground:
-#ededed;
-
-
-
-
-
-
---border:
-
-rgba(255,255,255,0.12);
-
-
-
-
-
---input:
-
-rgba(255,255,255,0.14);
-
-
-
-
-
---ring:
-
-rgba(255,255,255,0.5);
-
-
-
+  --ring: rgba(255, 255, 255, 0.5);
 }
-
-
-
-
-
-
 
 @layer utilities {
+  .glass {
+    background: color-mix(in srgb, var(--background) 75%, transparent);
 
+    backdrop-filter: blur(30px) saturate(140%);
 
-.glass {
+    -webkit-backdrop-filter: blur(30px) saturate(140%);
 
+    border: 1px solid var(--border);
 
-background:
-color-mix(
-in srgb,
-var(--background) 75%,
-transparent
-);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.18);
+  }
 
+  .text-gradient {
+    background: linear-gradient(90deg, #000000, #666666);
 
+    -webkit-background-clip: text;
 
-backdrop-filter:
-blur(30px)
-saturate(140%);
+    background-clip: text;
 
+    color: transparent;
+  }
 
--webkit-backdrop-filter:
-blur(30px)
-saturate(140%);
+  .dark .text-gradient {
+    background: linear-gradient(90deg, #ededed, #777777);
 
+    -webkit-background-clip: text;
 
+    background-clip: text;
 
-border:
-1px solid
-var(--border);
-
-
-
-box-shadow:
-
-0 30px 80px
-rgba(0,0,0,0.18);
-
-
+    color: transparent;
+  }
 }
-
-
-
-.text-gradient {
-
-
-background:
-
-linear-gradient(
-90deg,
-#000000,
-#666666
-);
-
-
-
--webkit-background-clip:text;
-
-background-clip:text;
-
-color:transparent;
-
-
-}
-
-
-
-
-.dark .text-gradient {
-
-
-background:
-
-linear-gradient(
-90deg,
-#EDEDED,
-#777777
-);
-
-
-
--webkit-background-clip:text;
-
-background-clip:text;
-
-color:transparent;
-
-
-}
-
-
-
-}
-
-
-
-
-
-
-
-
 
 @layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
 
+  html {
+    @apply font-sans;
+  }
 
-* {
-@apply border-border outline-ring/50;
-}
+  body {
+    background:
+      radial-gradient(circle at top, rgba(0, 0, 0, 0.06), transparent 35%),
+      #ffffff;
 
+    color: #000000;
+  }
 
+  .dark body {
+    background:
+      radial-gradient(
+        circle at top,
+        rgba(237, 237, 237, 0.08),
+        transparent 35%
+      ),
+      #000000;
 
-html {
-@apply font-sans;
-}
-
-
-
-body {
-
-
-background:
-
-radial-gradient(
-circle at top,
-rgba(0,0,0,0.06),
-transparent 35%
-),
-
-#ffffff;
-
-
-color:#000000;
-
-
-}
-
-
-
-
-.dark body {
-
-
-background:
-
-radial-gradient(
-circle at top,
-rgba(237,237,237,0.08),
-transparent 35%
-),
-
-
-#000000;
-
-
-
-color:#EDEDED;
-
-
-}
-
-
+    color: #ededed;
+  }
 }

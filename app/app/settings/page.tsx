@@ -2,142 +2,43 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 
 import { auth } from "@/lib/auth";
+import { getGoogleAccountsForUser } from "@/db/repositories/google-account.repository";
 
-import { ProfileCard } from "@/components/settings/profile-card";
-import { IntegrationsCard } from "@/components/settings/integrations-card";
-import { AIPreferences } from "@/components/settings/ai-preferences";
-import { DangerZone } from "@/components/settings/danger-zone";
-
-import { getConnection } from "@/db/repositories/integration.repository";
-
-
+import { AccountSection } from "@/components/settings/account-section";
+import { ConnectedAccountsSection } from "@/components/settings/connected-accounts-section";
 
 export default async function SettingsPage() {
-
-
-const session =
-await auth.api.getSession({
-  headers: await headers()
-});
-
-
-if(!session){
-  redirect("/login");
-}
-
-
-
-const gmail =
-await getConnection(
- session.user.id,
- "gmail"
-);
-
-
-
-const calendar =
-await getConnection(
- session.user.id,
- "googlecalendar"
-);
-
-
-
-return (
-
-<div className="
-max-w-5xl
-mx-auto
-p-6
-space-y-8
-">
-
-
-
-{/* Header */}
-
-<div>
-
-<h1 className="
-text-3xl
-font-bold
-">
-
-Settings
-
-</h1>
-
-
-<p className="
-text-muted-foreground
-mt-2
-">
-
-Manage your OneClick account and preferences.
-
-</p>
-
-</div>
-
-
-
-
-
-
-{/* Profile */}
-
-<ProfileCard
-
-name={session.user.name}
-
-email={session.user.email}
-
-/>
-
-
-
-
-
-
-{/* Integrations */}
-
-<IntegrationsCard
-
-gmailConnected={
- gmail?.connected ?? false
-}
-
-calendarConnected={
- calendar?.connected ?? false
-}
-
-/>
-
-
-
-
-
-
-{/* AI */}
-
-<AIPreferences />
-
-
-
-
-
-
-
-{/* Danger */}
-
-<DangerZone />
-
-
-
-
-
-</div>
-
-);
-
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session) {
+    redirect("/login");
+  }
+
+  const googleAccounts = await getGoogleAccountsForUser(session.user.id);
+
+  return (
+    <main className="mx-auto w-full max-w-3xl space-y-10 px-6 py-10">
+      <header className="space-y-2">
+        <p className="text-sm font-medium text-muted-foreground">Workspace</p>
+
+        <h1 className="text-3xl font-semibold tracking-tight">Settings</h1>
+
+        <p className="text-sm text-muted-foreground">
+          Manage your account and connected services.
+        </p>
+      </header>
+
+      <AccountSection
+        name={session.user.name}
+        email={session.user.email}
+        image={session.user.image ?? null}
+        emailVerified={session.user.emailVerified}
+        createdAt={session.user.createdAt}
+      />
+
+      <ConnectedAccountsSection accounts={googleAccounts} />
+    </main>
+  );
 }

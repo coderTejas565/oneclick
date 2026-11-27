@@ -1,26 +1,16 @@
 import { Sidebar } from "@/components/layout/sidebar";
 import { Navbar } from "@/components/layout/navbar";
 
-export default function AppLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex h-screen">
-
       <Sidebar />
 
       <div className="flex flex-1 flex-col">
-
         <Navbar />
 
-        <main className="flex-1 overflow-auto">
-          {children}
-        </main>
-
+        <main className="flex-1 overflow-auto">{children}</main>
       </div>
-
     </div>
   );
 }

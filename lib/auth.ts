@@ -5,18 +5,14 @@ import { db } from "@/db/db";
 import * as schema from "@/db/schema";
 
 export const auth = betterAuth({
-  database: drizzleAdapter(
-    db,
-    {
-      provider: "pg",
-      schema,
-    }
-  ),
+  database: drizzleAdapter(db, {
+    provider: "pg",
+    schema,
+  }),
 
   emailAndPassword: {
     enabled: true,
   },
 
-  secret:
-    process.env.BETTER_AUTH_SECRET!,
+  secret: process.env.BETTER_AUTH_SECRET!,
 });

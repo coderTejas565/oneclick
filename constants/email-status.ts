@@ -4,5 +4,4 @@ export const EMAIL_STATUS = {
   DONE: "done",
 } as const;
 
-export type EmailStatus =
-  (typeof EMAIL_STATUS)[keyof typeof EMAIL_STATUS];
+export type EmailStatus = (typeof EMAIL_STATUS)[keyof typeof EMAIL_STATUS];

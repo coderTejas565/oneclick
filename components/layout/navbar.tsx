@@ -1,24 +1,18 @@
 "use client";
 
-import {
-  Command,
-  Sparkles,
-  ChevronDown,
-} from "lucide-react";
+import { Command, Sparkles, ChevronDown } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import ThemeToggle from "@/components/ThemeToggle";
 
-import { useState } from "react"
+import { useState } from "react";
 
 export function Navbar() {
+  const [openUser, setOpenUser] = useState(false);
 
-    const [openUser, setOpenUser] = useState(false)
-
-return (
-
-<header
-className="
+  return (
+    <header
+      className="
 sticky
 top-0
 z-30
@@ -27,34 +21,27 @@ border-b
 bg-background/90
 backdrop-blur
 "
->
-
-
-<div
-className="
+    >
+      <div
+        className="
 h-full
 flex
 items-center
 justify-between
 px-8
 "
->
+      >
+        {/* LEFT */}
 
-
-
-{/* LEFT */}
-
-<div
-className="
+        <div
+          className="
 flex
 items-center
 gap-4
 "
->
-
-
-<div
-className="
+        >
+          <div
+            className="
 h-9
 w-9
 rounded-xl
@@ -64,74 +51,44 @@ items-center
 justify-center
 bg-muted
 "
->
+          >
+            <Sparkles className="h-4 w-4" />
+          </div>
 
-<Sparkles
-className="h-4 w-4"
-/>
-
-</div>
-
-
-
-
-<div>
-
-<h1
-className="
+          <div>
+            <h1
+              className="
 text-sm
 font-semibold
 "
->
+            >
+              OneClick
+            </h1>
 
-OneClick
-
-</h1>
-
-
-<p
-className="
+            <p
+              className="
 text-xs
 text-muted-foreground
 "
->
+            >
+              AI Executive Assistant
+            </p>
+          </div>
+        </div>
 
-AI Executive Assistant
+        {/* RIGHT */}
 
-</p>
-
-
-</div>
-
-
-
-</div>
-
-
-
-
-
-
-
-{/* RIGHT */}
-
-
-<div
-className="
+        <div
+          className="
 flex
 items-center
 gap-4
 "
->
+        >
+          {/* Command */}
 
-
-
-
-
-{/* Command */}
-
-<div
-className="
+          <div
+            className="
 hidden
 lg:flex
 items-center
@@ -144,35 +101,16 @@ py-2
 text-xs
 text-muted-foreground
 "
->
+          >
+            <Command className="h-3.5 w-3.5" />⌘ K
+          </div>
 
+          <ThemeToggle />
 
-<Command
-className="h-3.5 w-3.5"
-/>
+          {/* USER CARD */}
 
-
-⌘ K
-
-
-</div>
-
-
-
-
-
-<ThemeToggle />
-
-
-
-
-
-
-
-{/* USER CARD */}
-
-<button
-className="
+          <button
+            className="
 relative
 flex
 items-center
@@ -184,11 +122,10 @@ py-2
 hover:bg-muted
 transition
 "
-onClick={() => setOpenUser(prev => !prev)}
->
-
-<div
-className="
+            onClick={() => setOpenUser((prev) => !prev)}
+          >
+            <div
+              className="
 h-8
 w-8
 rounded-full
@@ -199,42 +136,27 @@ justify-center
 text-xs
 font-semibold
 "
->
-T
-</div>
+            >
+              T
+            </div>
 
-
-<div
-className="
+            <div
+              className="
 hidden
 md:block
 text-left
 "
->
+            >
+              <p className="text-sm font-medium">Tejas</p>
 
-<p className="text-sm font-medium">
-Tejas
-</p>
+              <p className="text-xs text-muted-foreground">Developer</p>
+            </div>
 
-<p className="text-xs text-muted-foreground">
-Developer
-</p>
+            <ChevronDown className="h-4 w-4 text-muted-foreground" />
 
-</div>
-
-
-<ChevronDown
-className="h-4 w-4 text-muted-foreground"
-/>
-
-
-
-
-
-{openUser && (
-
-<div
-className="
+            {openUser && (
+              <div
+                className="
 absolute
 right-0
 top-14
@@ -246,21 +168,17 @@ shadow-lg
 p-4
 text-left
 "
->
-
-
-<div
-className="
+              >
+                <div
+                  className="
 flex
 items-center
 gap-3
 mb-4
 "
->
-
-
-<div
-className="
+                >
+                  <div
+                    className="
 h-10
 w-10
 rounded-full
@@ -270,40 +188,33 @@ items-center
 justify-center
 font-semibold
 "
->
-T
-</div>
+                  >
+                    T
+                  </div>
 
+                  <div>
+                    <p className="font-medium">Tejas</p>
 
-<div>
-
-<p className="font-medium">
-Tejas
-</p>
-
-<p className="
+                    <p
+                      className="
 text-xs
 text-muted-foreground
-">
-tejas@email.com
-</p>
+"
+                    >
+                      tejas@email.com
+                    </p>
+                  </div>
+                </div>
 
-</div>
-
-
-</div>
-
-
-
-<div className="
+                <div
+                  className="
 border-t
 pt-3
 space-y-2
-">
-
-
-<button
-className="
+"
+                >
+                  <button
+                    className="
 w-full
 text-left
 text-sm
@@ -312,13 +223,12 @@ rounded-lg
 px-2
 py-2
 "
->
-Profile
-</button>
+                  >
+                    Profile
+                  </button>
 
-
-<button
-className="
+                  <button
+                    className="
 w-full
 text-left
 text-sm
@@ -327,14 +237,12 @@ rounded-lg
 px-2
 py-2
 "
->
-Settings
-</button>
+                  >
+                    Settings
+                  </button>
 
-
-
-<button
-className="
+                  <button
+                    className="
 w-full
 text-left
 text-sm
@@ -344,34 +252,15 @@ rounded-lg
 px-2
 py-2
 "
->
-Logout
-</button>
-
-
-</div>
-
-
-</div>
-
-)}
-
-</button>
-
-
-
-
-
-</div>
-
-
-
-</div>
-
-
-</header>
-
-
-)
-
+                  >
+                    Logout
+                  </button>
+                </div>
+              </div>
+            )}
+          </button>
+        </div>
+      </div>
+    </header>
+  );
 }

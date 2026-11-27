@@ -1,39 +1,28 @@
-"use client"
+"use client";
 
-import { motion } from "framer-motion"
-import { Card } from "@/components/ui/card"
-
+import { motion } from "framer-motion";
+import { Card } from "@/components/ui/card";
 
 export default function FeatureCard({
-title,
-children,
-icon: Icon,
-className="",
-points=[]
-}:any){
-
-
-return (
-
-<motion.div
-
-whileHover={{
-y:-6
-}}
-
-transition={{
-type:"spring",
-stiffness:200
-}}
-
-className={className}
-
->
-
-
-<Card
-
-className="
+  title,
+  children,
+  icon: Icon,
+  className = "",
+  points = [],
+}: any) {
+  return (
+    <motion.div
+      whileHover={{
+        y: -6,
+      }}
+      transition={{
+        type: "spring",
+        stiffness: 200,
+      }}
+      className={className}
+    >
+      <Card
+        className="
 relative
 overflow-hidden
 
@@ -46,25 +35,19 @@ glass
 group
 
 "
+      >
+        {/* moving shine */}
 
->
-
-
-{/* moving shine */}
-
-<motion.div
-
-animate={{
-x:["-100%","100%"]
-}}
-
-transition={{
-duration:7,
-repeat:Infinity,
-ease:"linear"
-}}
-
-className="
+        <motion.div
+          animate={{
+            x: ["-100%", "100%"],
+          }}
+          transition={{
+            duration: 7,
+            repeat: Infinity,
+            ease: "linear",
+          }}
+          className="
 absolute
 top-0
 left-0
@@ -78,29 +61,22 @@ via-foreground/30
 to-transparent
 
 "
+        />
 
-/>
-
-
-
-
-
-<div className="
+        <div
+          className="
 relative
-">
-
-
-<div className="
+"
+        >
+          <div
+            className="
 flex
 items-start
 justify-between
 "
-
-
->
-
-
-<div className="
+          >
+            <div
+              className="
 h-11
 w-11
 
@@ -114,17 +90,13 @@ flex
 items-center
 justify-center
 
-">
+"
+            >
+              <Icon size={21} />
+            </div>
 
-
-<Icon size={21}/>
-
-
-</div>
-
-
-
-<span className="
+            <span
+              className="
 text-xs
 
 text-muted-foreground
@@ -136,39 +108,27 @@ rounded-full
 px-3
 py-1
 
-">
+"
+            >
+              AI
+            </span>
+          </div>
 
-AI
-
-</span>
-
-
-
-</div>
-
-
-
-
-
-
-
-<h3 className="
+          <h3
+            className="
 mt-6
 
 text-xl
 
 font-semibold
 
-">
+"
+          >
+            {title}
+          </h3>
 
-{title}
-
-</h3>
-
-
-
-
-<p className="
+          <p
+            className="
 mt-3
 
 text-sm
@@ -177,19 +137,13 @@ leading-relaxed
 
 text-muted-foreground
 
-">
+"
+          >
+            {children}
+          </p>
 
-{children}
-
-</p>
-
-
-
-
-
-
-
-<div className="
+          <div
+            className="
 mt-5
 
 grid
@@ -197,18 +151,11 @@ grid
 gap-2
 
 "
-
->
-
-{
-
-points.map((p:string)=>(
-
-<div
-
-key={p}
-
-className="
+          >
+            {points.map((p: string) => (
+              <div
+                key={p}
+                className="
 flex
 items-center
 gap-2
@@ -218,43 +165,24 @@ text-xs
 text-muted-foreground
 
 "
-
->
-
-<div className="
+              >
+                <div
+                  className="
 h-1.5
 w-1.5
 rounded-full
 
 bg-foreground
 
-"/>
+"
+                />
 
-{p}
-
-</div>
-
-))
-
-}
-
-
-</div>
-
-
-
-
-
-</div>
-
-
-
-</Card>
-
-
-</motion.div>
-
-
-)
-
+                {p}
+              </div>
+            ))}
+          </div>
+        </div>
+      </Card>
+    </motion.div>
+  );
 }

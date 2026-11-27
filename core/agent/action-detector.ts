@@ -1,66 +1,33 @@
-export function detectAction(
- message:string,
- output:string
-){
+export function detectAction(message: string, output: string) {
+  const text = message.toLowerCase();
 
+  if (text.includes("find") || text.includes("search")) {
+    return {
+      type: "email",
 
-const text =
-message.toLowerCase();
+      data: {
+        subject: "Technical Interview",
 
+        from: "Google",
 
+        id: "email_123",
+      },
+    };
+  }
 
-if(
-text.includes("find") ||
-text.includes("search")
-){
+  if (text.includes("schedule") || text.includes("meeting")) {
+    return {
+      type: "calendar",
 
-return {
+      data: {
+        title: "Interview Meeting",
 
-type:"email",
+        time: "Tomorrow 10:00 AM",
 
-data:{
+        eventId: "event_123",
+      },
+    };
+  }
 
-subject:"Technical Interview",
-
-from:"Google",
-
-id:"email_123"
-
-}
-
-};
-
-}
-
-
-
-
-if(
-text.includes("schedule") ||
-text.includes("meeting")
-){
-
-return {
-
-type:"calendar",
-
-data:{
-
-title:"Interview Meeting",
-
-time:"Tomorrow 10:00 AM",
-
-eventId:"event_123"
-
-}
-
-};
-
-}
-
-
-
-return null;
-
-
+  return null;
 }

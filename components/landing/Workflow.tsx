@@ -1,97 +1,69 @@
-"use client"
+"use client";
 
-import { motion } from "framer-motion"
+import { motion } from "framer-motion";
 
-import {
-Mail,
-Brain,
-Zap,
-CheckCircle2
-} from "lucide-react"
+import { Mail, Brain, Zap, CheckCircle2 } from "lucide-react";
 
+const steps = [
+  {
+    title: "Connect Gmail",
+    text: "Securely link your inbox and let OneClick understand your workflow.",
+    icon: Mail,
+  },
 
+  {
+    title: "AI analyzes emails",
+    text: "Messages are processed and important context is discovered.",
+    icon: Brain,
+  },
 
-const steps=[
+  {
+    title: "Actions detected",
+    text: "Tasks, meetings and replies are automatically identified.",
+    icon: Zap,
+  },
 
-{
-title:"Connect Gmail",
-text:"Securely link your inbox and let OneClick understand your workflow.",
-icon:Mail
-},
+  {
+    title: "Work completed",
+    text: "Your inbox turns into completed outcomes.",
+    icon: CheckCircle2,
+  },
+];
 
-{
-title:"AI analyzes emails",
-text:"Messages are processed and important context is discovered.",
-icon:Brain
-},
-
-{
-title:"Actions detected",
-text:"Tasks, meetings and replies are automatically identified.",
-icon:Zap
-},
-
-{
-title:"Work completed",
-text:"Your inbox turns into completed outcomes.",
-icon:CheckCircle2
-}
-
-]
-
-
-
-
-export default function Workflow(){
-
-
-return (
-
-<section id="workflow"
-
-className="
+export default function Workflow() {
+  return (
+    <section
+      id="workflow"
+      className="
 py-32
 px-6
 relative
 "
-
->
-
-
-<div className="
+    >
+      <div
+        className="
 max-w-4xl
 mx-auto
 "
-
->
-
-
-
-
-<motion.div
-
-initial={{
-opacity:0,
-y:30
-}}
-
-whileInView={{
-opacity:1,
-y:0
-}}
-
-viewport={{
-once:true
-}}
-
-className="
+      >
+        <motion.div
+          initial={{
+            opacity: 0,
+            y: 30,
+          }}
+          whileInView={{
+            opacity: 1,
+            y: 0,
+          }}
+          viewport={{
+            once: true,
+          }}
+          className="
 text-center
 "
-
->
-
-
-<p className="
+        >
+          <p
+            className="
 text-xs
 uppercase
 tracking-[0.3em]
@@ -99,16 +71,12 @@ tracking-[0.3em]
 text-muted-foreground
 
 "
+          >
+            Process
+          </p>
 
->
-
-Process
-
-</p>
-
-
-
-<h2 className="
+          <h2
+            className="
 mt-5
 
 text-5xl
@@ -118,70 +86,44 @@ font-bold
 tracking-tight
 
 "
+          >
+            How OneClick works
+          </h2>
 
->
-
-How OneClick works
-
-</h2>
-
-
-
-<p className="
+          <p
+            className="
 mt-5
 
 text-muted-foreground
 
 "
+          >
+            From email chaos to completed work.
+          </p>
+        </motion.div>
 
->
-
-From email chaos to completed work.
-
-</p>
-
-
-</motion.div>
-
-
-
-
-
-
-
-
-
-<div className="
+        <div
+          className="
 relative
 mt-20
 "
+        >
+          {/* timeline */}
 
->
-
-
-
-
-{/* timeline */}
-
-<motion.div
-
-initial={{
-height:0
-}}
-
-whileInView={{
-height:"100%"
-}}
-
-viewport={{
-once:true
-}}
-
-transition={{
-duration:1.5
-}}
-
-className="
+          <motion.div
+            initial={{
+              height: 0,
+            }}
+            whileInView={{
+              height: "100%",
+            }}
+            viewport={{
+              once: true,
+            }}
+            transition={{
+              duration: 1.5,
+            }}
+            className="
 absolute
 
 left-6
@@ -195,49 +137,31 @@ w-px
 bg-border
 
 "
+          />
 
-/>
-
-
-
-
-
-
-
-<div className="
+          <div
+            className="
 space-y-8
 "
-
->
-
-
-{
-steps.map((step,index)=>(
-
-
-<motion.div
-
-key={step.title}
-
-initial={{
-opacity:0,
-y:40
-}}
-
-whileInView={{
-opacity:1,
-y:0
-}}
-
-viewport={{
-once:true
-}}
-
-transition={{
-delay:index*.15
-}}
-
-className="
+          >
+            {steps.map((step, index) => (
+              <motion.div
+                key={step.title}
+                initial={{
+                  opacity: 0,
+                  y: 40,
+                }}
+                whileInView={{
+                  opacity: 1,
+                  y: 0,
+                }}
+                viewport={{
+                  once: true,
+                }}
+                transition={{
+                  delay: index * 0.15,
+                }}
+                className="
 relative
 
 grid
@@ -247,19 +171,11 @@ md:grid-cols-2
 gap-8
 
 "
+              >
+                {/* timeline dot */}
 
->
-
-
-
-
-
-
-
-{/* timeline dot */}
-
-
-<div className="
+                <div
+                  className="
 absolute
 
 left-6
@@ -281,56 +197,23 @@ shadow-[0_0_30px_rgba(0,0,0,0.25)]
 dark:shadow-[0_0_30px_rgba(255,255,255,0.35)]
 
 "
+                />
 
- />
-
-
-
-
-
-
-
-
-<div
-
-className={
-
-`
+                <div
+                  className={`
 ml-12
 
 md:ml-0
 
-${
+${index % 2 === 0 ? "md:pr-12 md:text-right" : "md:col-start-2 md:pl-12"}
 
-index%2===0
-
-?
-
-"md:pr-12 md:text-right"
-
-:
-
-"md:col-start-2 md:pl-12"
-
-}
-
-`
-
-}
-
->
-
-
-
-
-
-<motion.div
-
-whileHover={{
-y:-8
-}}
-
-className="
+`}
+                >
+                  <motion.div
+                    whileHover={{
+                      y: -8,
+                    }}
+                    className="
 
 rounded-3xl
 
@@ -351,16 +234,9 @@ hover:shadow-xl
 transition
 
 "
-
->
-
-
-
-
-
-
-
-<div className="
+                  >
+                    <div
+                      className="
 flex
 items-center
 gap-4
@@ -368,12 +244,9 @@ gap-4
 md:justify-start
 
 "
-
->
-
-
-
-<div className="
+                    >
+                      <div
+                        className="
 
 h-10
 
@@ -396,45 +269,24 @@ items-center
 justify-center
 
 "
+                      >
+                        <step.icon size={20} />
+                      </div>
 
->
-
-
-<step.icon size={20}/>
-
-
-</div>
-
-
-
-
-
-<span className="
+                      <span
+                        className="
 text-sm
 
 text-muted-foreground
 
 "
+                      >
+                        0{index + 1}
+                      </span>
+                    </div>
 
->
-
-0{index+1}
-
-</span>
-
-
-
-
-</div>
-
-
-
-
-
-
-
-
-<h3 className="
+                    <h3
+                      className="
 mt-6
 
 text-xl
@@ -442,18 +294,12 @@ text-xl
 font-semibold
 
 "
+                    >
+                      {step.title}
+                    </h3>
 
->
-
-{step.title}
-
-</h3>
-
-
-
-
-
-<p className="
+                    <p
+                      className="
 mt-3
 
 text-sm
@@ -463,63 +309,16 @@ text-muted-foreground
 leading-relaxed
 
 "
-
->
-
-{step.text}
-
-</p>
-
-
-
-
-
-
-</motion.div>
-
-
-
-
-
-
-
-</div>
-
-
-
-
-
-
-
-
-</motion.div>
-
-
-))
-
-}
-
-
-
-</div>
-
-
-
-
-
-</div>
-
-
-
-
-
-
-</div>
-
-
-</section>
-
-
-)
-
+                    >
+                      {step.text}
+                    </p>
+                  </motion.div>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
 }

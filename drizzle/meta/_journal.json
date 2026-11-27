@@ -5,71 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1781197474449,
-      "tag": "0000_useful_mother_askani",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1781417174179,
-      "tag": "0001_wandering_clint_barton",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1781503363380,
-      "tag": "0002_classy_supreme_intelligence",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1781532573032,
-      "tag": "0003_sweet_thunderbird",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1781758897132,
-      "tag": "0004_aspiring_blue_marvel",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "7",
-      "when": 1781760250197,
-      "tag": "0005_far_multiple_man",
-      "breakpoints": true
-    },
-    {
-      "idx": 6,
-      "version": "7",
-      "when": 1781770225521,
-      "tag": "0006_ancient_red_wolf",
-      "breakpoints": true
-    },
-    {
-      "idx": 7,
-      "version": "7",
-      "when": 1781778267529,
-      "tag": "0007_blushing_toro",
-      "breakpoints": true
-    },
-    {
-      "idx": 8,
-      "version": "7",
-      "when": 1781783362445,
-      "tag": "0008_safe_christian_walker",
-      "breakpoints": true
-    },
-    {
-      "idx": 9,
-      "version": "7",
-      "when": 1781786258516,
-      "tag": "0009_productive_mariko_yashida",
+      "when": 1795411990965,
+      "tag": "0000_initial_schema",
       "breakpoints": true
     }
   ]

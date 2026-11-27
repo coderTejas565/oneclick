@@ -1,62 +1,36 @@
-"use client"
+"use client";
 
-import { Moon, Sun } from "lucide-react"
-import { useTheme } from "next-themes"
-import { Button } from "@/components/ui/button"
-import { useEffect, useState } from "react"
+import { Moon, Sun } from "lucide-react";
+import { useTheme } from "next-themes";
+import { Button } from "@/components/ui/button";
+import { useEffect, useState } from "react";
 
+export default function ThemeToggle() {
+  const { theme, setTheme } = useTheme();
 
-export default function ThemeToggle(){
+  const [mounted, setMounted] = useState(false);
 
-  const { theme, setTheme } = useTheme()
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
-  const [mounted,setMounted] = useState(false)
-
-
-  useEffect(()=>{
-    setMounted(true)
-  },[])
-
-
-
-  if(!mounted){
+  if (!mounted) {
     return (
-      <Button
-        variant="ghost"
-        size="icon"
-      >
+      <Button variant="ghost" size="icon">
         <Sun />
       </Button>
-    )
+    );
   }
 
-
-
   return (
-
     <Button
       variant="ghost"
       size="icon"
-      onClick={()=>{
-
-        setTheme(
-          theme==="dark"
-          ? "light"
-          : "dark"
-        )
-
+      onClick={() => {
+        setTheme(theme === "dark" ? "light" : "dark");
       }}
     >
-
-    {
-      theme==="dark"
-      ?
-      <Sun/>
-      :
-      <Moon/>
-    }
-
+      {theme === "dark" ? <Sun /> : <Moon />}
     </Button>
-
-  )
+  );
 }

@@ -3,482 +3,234 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import {
- Card,
- CardContent,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 
-import {
- Badge
-} from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
 
-import {
- Button
-} from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 
+import { ReplyModal } from "./reply-modal";
 
-import {
- ReplyModal
-} from "./reply-modal";
-
-import {
- ScheduleModal
-} from "./schedule-modal";
-
+import { ScheduleModal } from "./schedule-modal";
 
 type Email = {
+  id: string;
 
-id:string;
+  subject: string | null;
 
-subject:string|null;
+  summary: string | null;
 
-summary:string|null;
+  priority: string | null;
 
-priority:string|null;
+  from?: string | null;
 
-from?:string|null;
-
-body?:string|null;
-
+  body?: string | null;
 };
 
+function getPriorityColor(priority: string | null) {
+  switch (priority?.toLowerCase()) {
+    case "high":
+      return "destructive";
 
+    case "medium":
+      return "secondary";
 
-function getPriorityColor(
-priority:string|null
-){
-
-switch(priority?.toLowerCase()){
-
-case "high":
-return "destructive";
-
-
-case "medium":
-return "secondary";
-
-
-default:
-return "outline";
-
+    default:
+      return "outline";
+  }
 }
 
-}
+export function ActionDashboard({ emails }: { emails: Email[] }) {
+  const [selectedEmail, setSelectedEmail] = useState<any>(null);
 
+  const [replyOpen, setReplyOpen] = useState(false);
 
+  const [scheduleOpen, setScheduleOpen] = useState(false);
 
+  const [openingId, setOpeningId] = useState<string | null>(null);
 
+  function handleReply(email: Email) {
+    setOpeningId(email.id);
 
-export function ActionDashboard({
-emails
-}:{
-emails:Email[];
-}){
+    setTimeout(() => {
+      setSelectedEmail(email);
 
+      setReplyOpen(true);
 
-const [
-selectedEmail,
-setSelectedEmail
-]=useState<any>(null);
+      setOpeningId(null);
+    }, 150);
+  }
 
+  function handleSchedule(email: Email) {
+    setSelectedEmail(email);
 
+    setScheduleOpen(true);
+  }
 
-const [
-replyOpen,
-setReplyOpen
-]=useState(false);
-
-
-
-const [
-scheduleOpen,
-setScheduleOpen
-]=useState(false);
-
-
-
-const [
-openingId,
-setOpeningId
-]=useState<string|null>(null);
-
-
-
-
-
-function handleReply(
-email:Email
-){
-
-setOpeningId(email.id);
-
-
-setTimeout(()=>{
-
-setSelectedEmail(email);
-
-setReplyOpen(true);
-
-setOpeningId(null);
-
-
-},150);
-
-}
-
-
-
-
-
-function handleSchedule(
-email:Email
-){
-
-setSelectedEmail(email);
-
-setScheduleOpen(true);
-
-}
-
-
-
-
-
-return (
-
-<>
-
-
-<Card className="
+  return (
+    <>
+      <Card
+        className="
 border-muted
-">
-
-
-<CardContent className="
+"
+      >
+        <CardContent
+          className="
 p-4
 space-y-3
-">
-
-
-<div className="
+"
+        >
+          <div
+            className="
 flex
 items-center
 justify-between
-">
-
-
-<p className="
+"
+          >
+            <p
+              className="
 font-medium
 text-sm
-">
+"
+            >
+              Action Required
+            </p>
 
-Action Required
+            <Badge variant="outline">{emails.length}</Badge>
+          </div>
 
-</p>
-
-
-
-<Badge variant="outline">
-
-{emails.length}
-
-</Badge>
-
-
-
-</div>
-
-
-
-
-
-{
-emails.length===0 ?
-
-
-<div className="
+          {emails.length === 0 ? (
+            <div
+              className="
 text-center
 py-6
 text-sm
 text-muted-foreground
-">
-
-No pending actions
-
-</div>
-
-
-:
-
-
-<div className="
+"
+            >
+              No pending actions
+            </div>
+          ) : (
+            <div
+              className="
 space-y-2
-">
-
-
-{
-emails.map(email=>(
-
-
-
-<div
-key={email.id}
-className="
+"
+            >
+              {emails.map((email) => (
+                <div
+                  key={email.id}
+                  className="
 rounded-xl
 border
 p-3
 hover:bg-muted/40
 transition
 "
->
-
-
-
-
-<div className="
+                >
+                  <div
+                    className="
 flex
 justify-between
 gap-3
-">
-
-
-<div
-className="
+"
+                  >
+                    <div
+                      className="
 min-w-0
 "
->
-
-
-<p className="
+                    >
+                      <p
+                        className="
 font-medium
 text-sm
 truncate
-">
+"
+                      >
+                        {email.subject ?? "No Subject"}
+                      </p>
 
-{
-email.subject ??
-"No Subject"
-}
-
-</p>
-
-
-
-<p className="
+                      <p
+                        className="
 text-xs
 text-muted-foreground
 mt-1
 line-clamp-1
-">
+"
+                      >
+                        {email.summary}
+                      </p>
+                    </div>
 
-{
-email.summary
-}
-
-</p>
-
-
-</div>
-
-
-
-
-<Badge
-
-variant={
-getPriorityColor(
-email.priority
-) as any
-}
-
-className="
+                    <Badge
+                      variant={getPriorityColor(email.priority) as any}
+                      className="
 h-fit
 text-xs
 "
+                    >
+                      {email.priority ?? "low"}
+                    </Badge>
+                  </div>
 
->
-
-{
-email.priority ??
-"low"
-}
-
-</Badge>
-
-
-
-
-</div>
-
-
-
-
-
-
-
-<div className="
+                  <div
+                    className="
 flex
 gap-2
 mt-3
-">
-
-
-<Button
-
-size="sm"
-
-onClick={()=>
-handleReply(email)
-}
-
-disabled={
-openingId===email.id
-}
-
->
-
-{
-openingId===email.id
-?
-"..."
-:
-"Reply"
-}
-
-</Button>
-
-
-
-
-
-<Button
-
-size="sm"
-
-variant="outline"
-
-onClick={()=>
-handleSchedule(email)
-}
-
->
-
-Schedule
-
-</Button>
-
-
-
-
-<Link href={`/app/inbox/${email.id}`}>
-
-<Button
-
-size="sm"
-
-variant="ghost"
-
->
-
-Open
-
-</Button>
-
-</Link>
-
-
-
-</div>
-
-
-
-
-
-</div>
-
-
-
-))
-
-}
-
-
-
-</div>
-
-
-}
-
-
-
-</CardContent>
-
-
-</Card>
-
-
-
-
-
-
-
-
-{
-selectedEmail && (
-
-<ReplyModal
-
-email={selectedEmail}
-
-open={replyOpen}
-
-onOpenChange={(val)=>{
-
-setReplyOpen(val);
-
-if(!val)
-setSelectedEmail(null);
-
-}}
-
-/>
-
-)
-
-}
-
-
-
-
-
-{
-selectedEmail && (
-
-<ScheduleModal
-
-email={selectedEmail}
-
-open={scheduleOpen}
-
-onOpenChange={(val)=>{
-
-setScheduleOpen(val);
-
-if(!val)
-setSelectedEmail(null);
-
-}}
-
-/>
-
-)
-
-}
-
-
-
-</>
-
-)
-
+"
+                  >
+                    <Button
+                      size="sm"
+                      onClick={() => handleReply(email)}
+                      disabled={openingId === email.id}
+                    >
+                      {openingId === email.id ? "..." : "Reply"}
+                    </Button>
+
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleSchedule(email)}
+                    >
+                      Schedule
+                    </Button>
+
+                    <Link href={`/app/inbox/${email.id}`}>
+                      <Button size="sm" variant="ghost">
+                        Open
+                      </Button>
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {selectedEmail && (
+        <ReplyModal
+          email={selectedEmail}
+          open={replyOpen}
+          onOpenChange={(val) => {
+            setReplyOpen(val);
+
+            if (!val) setSelectedEmail(null);
+          }}
+        />
+      )}
+
+      {selectedEmail && (
+        <ScheduleModal
+          email={selectedEmail}
+          open={scheduleOpen}
+          onOpenChange={(val) => {
+            setScheduleOpen(val);
+
+            if (!val) setSelectedEmail(null);
+          }}
+        />
+      )}
+    </>
+  );
 }

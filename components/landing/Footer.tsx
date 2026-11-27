@@ -1,52 +1,34 @@
-"use client"
+"use client";
 
-import { motion } from "framer-motion"
-import { Button } from "@/components/ui/button"
+import { motion } from "framer-motion";
+import { Button } from "@/components/ui/button";
 
-import {
-ArrowRight,
-Sparkles,
-CheckCircle2
-} from "lucide-react"
+import { ArrowRight, Sparkles, CheckCircle2 } from "lucide-react";
 
-import Link from "next/link"
+import Link from "next/link";
 
-
-
-export default function Footer(){
-
-return (
-
-<footer
-
-className="
+export default function Footer() {
+  return (
+    <footer
+      className="
 relative
 overflow-hidden
 py-32
 px-6
 "
+    >
+      {/* background grid */}
 
->
-
-
-
-
-
-{/* background grid */}
-
-<motion.div
-
-animate={{
-x:["-20%","20%","-20%"]
-}}
-
-transition={{
-duration:18,
-repeat:Infinity,
-ease:"linear"
-}}
-
-className="
+      <motion.div
+        animate={{
+          x: ["-20%", "20%", "-20%"],
+        }}
+        transition={{
+          duration: 18,
+          repeat: Infinity,
+          ease: "linear",
+        }}
+        className="
 absolute
 inset-0
 opacity-[0.05]
@@ -56,20 +38,12 @@ bg-[linear-gradient(to_right,var(--foreground)_1px,transparent_1px),linear-gradi
 bg-[size:80px_80px]
 
 "
+      />
 
-/>
+      {/* soft light */}
 
-
-
-
-
-
-
-{/* soft light */}
-
-<div
-
-className="
+      <div
+        className="
 absolute
 top-0
 left-1/2
@@ -85,45 +59,28 @@ bg-foreground/5
 blur-[160px]
 
 "
+      />
 
-/>
-
-
-
-
-
-
-
-<div className="
+      <div
+        className="
 relative
 max-w-5xl
 mx-auto
 "
-
->
-
-
-
-
-
-
-<motion.div
-
-initial={{
-opacity:0,
-y:30
-}}
-
-whileInView={{
-opacity:1,
-y:0
-}}
-
-viewport={{
-once:true
-}}
-
-className="
+      >
+        <motion.div
+          initial={{
+            opacity: 0,
+            y: 30,
+          }}
+          whileInView={{
+            opacity: 1,
+            y: 0,
+          }}
+          viewport={{
+            once: true,
+          }}
+          className="
 glass
 
 rounded-[40px]
@@ -138,29 +95,19 @@ relative
 overflow-hidden
 
 "
+        >
+          {/* top scanning line */}
 
->
-
-
-
-
-
-{/* top scanning line */}
-
-
-<motion.div
-
-animate={{
-x:["-100%","100%"]
-}}
-
-transition={{
-duration:6,
-repeat:Infinity,
-ease:"linear"
-}}
-
-className="
+          <motion.div
+            animate={{
+              x: ["-100%", "100%"],
+            }}
+            transition={{
+              duration: 6,
+              repeat: Infinity,
+              ease: "linear",
+            }}
+            className="
 absolute
 top-0
 left-0
@@ -175,18 +122,10 @@ via-foreground/40
 to-transparent
 
 "
+          />
 
-/>
-
-
-
-
-
-
-
-
-
-<div className="
+          <div
+            className="
 inline-flex
 items-center
 gap-2
@@ -203,28 +142,13 @@ text-sm
 text-muted-foreground
 
 "
+          >
+            <Sparkles size={15} />
+            AI productivity layer
+          </div>
 
->
-
-
-<Sparkles size={15}/>
-
-AI productivity layer
-
-
-</div>
-
-
-
-
-
-
-
-
-
-<h2
-
-className="
+          <h2
+            className="
 mt-8
 
 text-5xl
@@ -237,36 +161,14 @@ tracking-[-0.08em]
 leading-[0.9]
 
 "
+          >
+            Your inbox.
+            <br />
+            <span className="text-gradient">works for you.</span>
+          </h2>
 
->
-
-
-Your inbox.
-
-
-<br/>
-
-
-<span className="text-gradient">
-
-works for you.
-
-</span>
-
-
-</h2>
-
-
-
-
-
-
-
-
-
-<p
-
-className="
+          <p
+            className="
 mt-6
 
 max-w-xl
@@ -278,25 +180,13 @@ text-lg
 text-muted-foreground
 
 "
+          >
+            OneClick understands your emails, finds what matters and helps
+            finish work.
+          </p>
 
->
-
-
-OneClick understands your emails,
-finds what matters and helps finish work.
-
-
-</p>
-
-
-
-
-
-
-
-
-
-<div className="
+          <div
+            className="
 mt-10
 
 flex
@@ -308,16 +198,11 @@ gap-4
 flex-wrap
 
 "
-
->
-
-<Link href="/signup">
-
-<Button
-
-size="lg"
-
-className="
+          >
+            <Link href="/signup">
+              <Button
+                size="lg"
+                className="
 rounded-full
 
 h-12
@@ -333,33 +218,15 @@ hover:bg-foreground/90
 shadow-xl
 
 "
+              >
+                Start with Gmail
+                <ArrowRight size={18} className="ml-2" />
+              </Button>
+            </Link>
+          </div>
 
->
-
-
-Start with Gmail
-
-
-<ArrowRight
-size={18}
-className="ml-2"
-/>
-
-
-</Button>
-
-</Link>
-
-</div>
-
-
-
-
-
-
-
-
-<div className="
+          <div
+            className="
 mt-12
 
 flex
@@ -375,60 +242,26 @@ text-sm
 text-muted-foreground
 
 "
+          >
+            <div className="flex items-center gap-2">
+              <CheckCircle2 size={15} />
+              Private by design
+            </div>
 
->
+            <div className="flex items-center gap-2">
+              <CheckCircle2 size={15} />
+              Secure connection
+            </div>
 
+            <div className="flex items-center gap-2">
+              <CheckCircle2 size={15} />
+              Fast execution
+            </div>
+          </div>
+        </motion.div>
 
-<div className="flex items-center gap-2">
-
-<CheckCircle2 size={15}/>
-
-Private by design
-
-</div>
-
-
-
-<div className="flex items-center gap-2">
-
-<CheckCircle2 size={15}/>
-
-Secure connection
-
-</div>
-
-
-
-<div className="flex items-center gap-2">
-
-<CheckCircle2 size={15}/>
-
-Fast execution
-
-</div>
-
-
-
-</div>
-
-
-
-
-
-</motion.div>
-
-
-
-
-
-
-
-
-
-
-<div
-
-className="
+        <div
+          className="
 mt-12
 
 border-t
@@ -448,40 +281,12 @@ text-sm
 text-muted-foreground
 
 "
+        >
+          <span>© {new Date().getFullYear()} OneClick</span>
 
->
-
-
-<span>
-
-© {new Date().getFullYear()} OneClick
-
-</span>
-
-
-<span>
-
-AI workspace assistant
-
-</span>
-
-
-</div>
-
-
-
-
-
-
-</div>
-
-
-
-
-
-
-</footer>
-
-)
-
+          <span>AI workspace assistant</span>
+        </div>
+      </div>
+    </footer>
+  );
 }

@@ -3,12 +3,7 @@
 import { useState, useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { RefreshCw } from "lucide-react";
 
@@ -20,18 +15,13 @@ type SyncState = {
 };
 
 export function SyncStatusCard() {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
 
-    const router = useRouter();
-  const [loading, setLoading] =
-    useState(false);
-
-  const [syncState, setSyncState] =
-    useState<SyncState | null>(null);
+  const [syncState, setSyncState] = useState<SyncState | null>(null);
 
   async function loadStatus() {
-    const res = await fetch(
-      "/api/sync/status"
-    );
+    const res = await fetch("/api/sync/status");
 
     const data = await res.json();
 
@@ -42,23 +32,23 @@ export function SyncStatusCard() {
     try {
       setLoading(true);
 
-    const res = await fetch("/api/sync", {
-      method: "POST",
-    });
+      const res = await fetch("/api/sync", {
+        method: "POST",
+      });
 
-    if (!res.ok) {
-      throw new Error("Sync failed");
-    }
+      if (!res.ok) {
+        throw new Error("Sync failed");
+      }
 
-    await loadStatus();
+      await loadStatus();
 
-    router.refresh();
+      router.refresh();
     } catch (error) {
-    console.error(error);
-  } finally {
-    setLoading(false);
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
   }
-}
 
   useEffect(() => {
     loadStatus();
@@ -67,52 +57,32 @@ export function SyncStatusCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          Inbox Sync
-        </CardTitle>
+        <CardTitle>Inbox Sync</CardTitle>
       </CardHeader>
 
       <CardContent className="space-y-4">
         <div>
-          <p className="text-sm text-muted-foreground">
-            Status
-          </p>
+          <p className="text-sm text-muted-foreground">Status</p>
 
-          <p className="font-medium">
-            {syncState?.status ??
-              "Loading..."}
-          </p>
+          <p className="font-medium">{syncState?.status ?? "Loading..."}</p>
         </div>
 
         <div>
-          <p className="text-sm text-muted-foreground">
-            Last Synced
-          </p>
+          <p className="text-sm text-muted-foreground">Last Synced</p>
 
           <p>
             {syncState?.lastSyncedAt
-              ? new Date(
-                  syncState.lastSyncedAt
-                ).toLocaleString()
+              ? new Date(syncState.lastSyncedAt).toLocaleString()
               : "Never"}
           </p>
         </div>
 
-        <Button
-          onClick={handleSync}
-          disabled={loading}
-        >
+        <Button onClick={handleSync} disabled={loading}>
           <RefreshCw
-            className={`mr-2 h-4 w-4 ${
-              loading
-                ? "animate-spin"
-                : ""
-            }`}
+            className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`}
           />
 
-          {loading
-            ? "Syncing..."
-            : "Sync Inbox"}
+          {loading ? "Syncing..." : "Sync Inbox"}
         </Button>
       </CardContent>
     </Card>

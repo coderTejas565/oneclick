@@ -14,7 +14,6 @@ import {
   Zap,
 } from "lucide-react";
 
-
 const links = [
   {
     href: "/app",
@@ -38,59 +37,28 @@ const links = [
   },
 ];
 
-
 export function Sidebar() {
-
   const pathname = usePathname();
 
+  const [collapsed, setCollapsed] = useState(false);
 
-  const [collapsed,setCollapsed] =
-    useState(false);
+  useEffect(() => {
+    const saved = localStorage.getItem("oneclick-sidebar");
 
-
-
-  useEffect(()=>{
-
-    const saved =
-      localStorage.getItem(
-        "oneclick-sidebar"
-      );
-
-
-    if(saved){
-      setCollapsed(
-        JSON.parse(saved)
-      );
+    if (saved) {
+      setCollapsed(JSON.parse(saved));
     }
+  }, []);
 
-  },[]);
+  useEffect(() => {
+    localStorage.setItem("oneclick-sidebar", JSON.stringify(collapsed));
+  }, [collapsed]);
 
-
-
-  useEffect(()=>{
-
-    localStorage.setItem(
-      "oneclick-sidebar",
-      JSON.stringify(collapsed)
-    );
-
-  },[collapsed]);
-
-
-
-
-  function toggleSidebar(){
-
-    setCollapsed(
-      prev=>!prev
-    );
-
+  function toggleSidebar() {
+    setCollapsed((prev) => !prev);
   }
 
-
-
   return (
-
     <aside
       className={`
       hidden md:flex
@@ -99,16 +67,9 @@ export function Sidebar() {
       bg-background
       transition-all
       duration-300
-      ${
-        collapsed
-        ? "w-16"
-        : "w-64"
-      }
+      ${collapsed ? "w-16" : "w-64"}
       `}
     >
-
-
-
       {/* LOGO */}
 
       <div
@@ -120,10 +81,7 @@ export function Sidebar() {
         px-4
         "
       >
-
-
         {!collapsed && (
-
           <div
             className="
             flex
@@ -131,7 +89,6 @@ export function Sidebar() {
             gap-2
             "
           >
-
             <div
               className="
               flex
@@ -144,81 +101,45 @@ export function Sidebar() {
               text-primary-foreground
               "
             >
-              <Zap className="h-4 w-4"/>
+              <Zap className="h-4 w-4" />
             </div>
-
 
             <div>
+              <h2 className="font-semibold">OneClick</h2>
 
-              <h2 className="font-semibold">
-                OneClick
-              </h2>
-
-              <p className="text-xs text-muted-foreground">
-                AI Assistant
-              </p>
-
+              <p className="text-xs text-muted-foreground">AI Assistant</p>
             </div>
-
           </div>
-
         )}
-
-
 
         <button
           onClick={toggleSidebar}
           className="ml-auto text-muted-foreground hover:text-foreground"
         >
-
-          {
-            collapsed
-            ?
-            <PanelLeftOpen className="h-4 w-4"/>
-            :
-            <PanelLeftClose className="h-4 w-4"/>
-          }
-
+          {collapsed ? (
+            <PanelLeftOpen className="h-4 w-4" />
+          ) : (
+            <PanelLeftClose className="h-4 w-4" />
+          )}
         </button>
-
-
       </div>
-
-
-
-
 
       {/* NAV */}
 
       <nav className="flex-1 p-3">
-
-
-        {links.map((link)=>{
-
-
-          const Icon =
-            link.icon;
-
-
+        {links.map((link) => {
+          const Icon = link.icon;
 
           const active =
             link.href === "/app"
-            ? pathname === "/app"
-            : pathname.startsWith(link.href);
-
-
+              ? pathname === "/app"
+              : pathname.startsWith(link.href);
 
           return (
-
             <Link
               key={link.href}
               href={link.href}
-              title={
-                collapsed
-                ? link.label
-                : undefined
-              }
-
+              title={collapsed ? link.label : undefined}
               className={`
               mb-1
               flex
@@ -228,25 +149,15 @@ export function Sidebar() {
               text-sm
               transition
 
-              ${
-                collapsed
-                ?
-                "justify-center"
-                :
-                "gap-3 px-3"
-              }
+              ${collapsed ? "justify-center" : "gap-3 px-3"}
 
               ${
                 active
-                ?
-                "bg-primary/10 text-primary font-medium"
-                :
-                "hover:bg-muted"
+                  ? "bg-primary/10 text-primary font-medium"
+                  : "hover:bg-muted"
               }
               `}
             >
-
-
               <Icon
                 className="
                 h-4
@@ -255,39 +166,16 @@ export function Sidebar() {
                 "
               />
 
-
-
-              {!collapsed && (
-
-                <span>
-                  {link.label}
-                </span>
-
-              )}
-
-
+              {!collapsed && <span>{link.label}</span>}
             </Link>
-
           );
-
-
         })}
-
-
       </nav>
-
-
-
-
 
       {/* FOOTER */}
 
-
       <div className="p-3">
-
-
         {!collapsed && (
-
           <div
             className="
             rounded-xl
@@ -298,28 +186,11 @@ export function Sidebar() {
             text-muted-foreground
             "
           >
-
-            <p className="font-medium text-foreground mb-1">
-              Quick Tip
-            </p>
-
-
-            Use AI assistant to
-            manage your inbox faster.
-
-
+            <p className="font-medium text-foreground mb-1">Quick Tip</p>
+            Use AI assistant to manage your inbox faster.
           </div>
-
         )}
-
-
-
       </div>
-
-
     </aside>
-
-
   );
-
 }

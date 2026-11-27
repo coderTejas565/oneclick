@@ -15,10 +15,7 @@ export async function POST(req: Request) {
     .limit(1);
 
   if (!email[0]) {
-    return NextResponse.json(
-      { error: "Email not found" },
-      { status: 404 }
-    );
+    return NextResponse.json({ error: "Email not found" }, { status: 404 });
   }
 
   const draft = await generateReply(email[0]);

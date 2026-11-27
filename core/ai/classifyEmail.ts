@@ -10,10 +10,7 @@ export async function classifyEmail(email: {
   body?: string;
 }) {
   try {
-    const prompt = emailPrompt(
-      email.subject ?? "",
-      email.body ?? ""
-    );
+    const prompt = emailPrompt(email.subject ?? "", email.body ?? "");
 
     const response = await ai.models.generateContent({
       model: "gemini-2.5-flash",
@@ -27,9 +24,8 @@ export async function classifyEmail(email: {
     }
 
     return JSON.parse(text);
-
   } catch (error: any) {
-  console.error("AI classify failed:", error.message);
+    console.error("AI classify failed:", error.message);
 
     return {
       summary: "AI analysis temporarily unavailable",

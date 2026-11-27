@@ -1,5 +1,4 @@
-import { corsair } from "@/corsair";
-
+import { getGoogleClient } from "@/lib/google/client";
 
 export async function createCalendarEvent(
   userId: string,
@@ -11,29 +10,20 @@ export async function createCalendarEvent(
     title: string;
     start: string;
     end: string;
-  }
+  },
 ) {
+  const calendar = await getGoogleClient(userId, "calendar");
 
-
-  const tenant =
-    corsair.withTenant(userId);
-
-
-
-  return tenant.googlecalendar.api.events.create({
-    event: {
-
+  return calendar.events.insert({
+    calendarId: "primary",
+    requestBody: {
       summary: title,
-
       start: {
         dateTime: start,
       },
-
       end: {
         dateTime: end,
       },
-
     },
   });
-
 }

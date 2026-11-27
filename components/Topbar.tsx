@@ -1,11 +1,7 @@
-import React from 'react'
+import React from "react";
 
 function Topbar() {
-  return (
-    <div>
-      
-    </div>
-  )
+  return <div></div>;
 }
 
-export default Topbar
+export default Topbar;
