@@ -6,16 +6,31 @@ import { emails, emailThreads } from "@/db/email-schema";
 import { emailClassifications } from "@/db/email-classification-schema";
 import { googleAccounts } from "@/db/google-account-schema";
 
+import { emailAnalyses } from "@/db/email-analysis-schema";
+import { isNull } from "drizzle-orm";
+
 export async function getEmailById(userId: string, emailId: string) {
   const result = await db
     .select({
       email: emails,
-      classification: emailClassifications,
+      analysis: emailAnalyses,
     })
     .from(emails)
     .innerJoin(googleAccounts, eq(emails.googleAccountId, googleAccounts.id))
-    .leftJoin(emailClassifications, eq(emailClassifications.emailId, emails.id))
-    .where(and(eq(googleAccounts.userId, userId), eq(emails.id, emailId)))
+    .leftJoin(
+      emailAnalyses,
+      and(
+        eq(emailAnalyses.emailId, emails.id),
+        eq(emailAnalyses.isCurrent, true),
+      ),
+    )
+    .where(
+      and(
+        eq(googleAccounts.userId, userId),
+        eq(emails.id, emailId),
+        isNull(emails.deletedAt),
+      ),
+    )
     .limit(1);
 
   return result[0] ?? null;
@@ -206,4 +221,23 @@ export async function getEmailForReply(userId: string, emailId: string) {
     .limit(1);
 
   return result[0] ?? null;
+}
+
+export async function getInboxEmails(userId: string) {
+  return db
+    .select({
+      email: emails,
+      analysis: emailAnalyses,
+    })
+    .from(emails)
+    .innerJoin(googleAccounts, eq(emails.googleAccountId, googleAccounts.id))
+    .leftJoin(
+      emailAnalyses,
+      and(
+        eq(emailAnalyses.emailId, emails.id),
+        eq(emailAnalyses.isCurrent, true),
+      ),
+    )
+    .where(and(eq(googleAccounts.userId, userId), isNull(emails.deletedAt)))
+    .orderBy(desc(emails.receivedAt));
 }

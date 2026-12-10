@@ -147,6 +147,10 @@ export const emails = pgTable(
       withTimezone: true,
     }),
 
+    deletedAt: timestamp("deleted_at", {
+      withTimezone: true,
+    }),
+
     createdAt: timestamp("created_at", {
       withTimezone: true,
     })
@@ -171,6 +175,8 @@ export const emails = pgTable(
       columns: [table.threadId, table.googleAccountId],
       foreignColumns: [emailThreads.id, emailThreads.googleAccountId],
     }).onDelete("cascade"),
+
+    unique("emails_id_account_unique").on(table.id, table.googleAccountId),
 
     index("emails_account_received_idx").on(
       table.googleAccountId,

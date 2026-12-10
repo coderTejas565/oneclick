@@ -20,6 +20,7 @@ type EmailCardProps = {
   category: string;
   priority: string;
   actionRequired: boolean;
+  analysisStatus: "queued" | "processing" | "succeeded" | "failed";
 };
 
 export function EmailCard({

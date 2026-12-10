@@ -13,6 +13,8 @@ import {
   check,
 } from "drizzle-orm/pg-core";
 
+import { responsibilities } from "./responsibility-schema";
+
 import { user } from "./auth-schema";
 import { googleAccounts } from "./google-account-schema";
 
@@ -55,12 +57,18 @@ export const pendingActions = pgTable(
 
     googleAccountId: uuid("google_account_id").notNull(),
 
+    // Optional link to the responsibility this action addresses.
+    responsibilityId: uuid("responsibility_id"),
+
     actionType: actionTypeEnum("action_type").notNull(),
 
     source: actionSourceEnum("source").notNull(),
 
     // Versioned, validated action payload
     payload: jsonb("payload").notNull(),
+
+    // Original proposal, preserved even if the user edits payload.
+    originalPayload: jsonb("original_payload").notNull(),
 
     payloadVersion: integer("payload_version").notNull().default(1),
 
@@ -107,6 +115,16 @@ export const pendingActions = pgTable(
       columns: [table.googleAccountId, table.userId],
       foreignColumns: [googleAccounts.id, googleAccounts.userId],
     }).onDelete("cascade"),
+
+    foreignKey({
+      name: "pending_actions_responsibility_owner_fk",
+      columns: [table.responsibilityId, table.userId, table.googleAccountId],
+      foreignColumns: [
+        responsibilities.id,
+        responsibilities.userId,
+        responsibilities.googleAccountId,
+      ],
+    }),
 
     index("pending_actions_user_status_created_idx").on(
       table.userId,
@@ -225,6 +243,19 @@ export const pendingActionsRelations = relations(
     user: one(user, {
       fields: [pendingActions.userId],
       references: [user.id],
+    }),
+
+    responsibility: one(responsibilities, {
+      fields: [
+        pendingActions.responsibilityId,
+        pendingActions.userId,
+        pendingActions.googleAccountId,
+      ],
+      references: [
+        responsibilities.id,
+        responsibilities.userId,
+        responsibilities.googleAccountId,
+      ],
     }),
 
     googleAccount: one(googleAccounts, {

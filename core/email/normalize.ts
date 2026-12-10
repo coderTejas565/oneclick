@@ -1,8 +1,33 @@
 import type { EmailAddress } from "@/db/email-schema";
 
-function getHeader(headers: any[], name: string): string {
+type GmailHeader = {
+  name?: string | null;
+  value?: string | null;
+};
+
+type MimePart = {
+  mimeType?: string | null;
+  filename?: string | null;
+  headers?: GmailHeader[] | null;
+  body?: {
+    data?: string | null;
+  } | null;
+  parts?: MimePart[] | null;
+};
+
+type GmailMessage = {
+  id?: string | null;
+  threadId?: string | null;
+  internalDate?: string | number | null;
+  snippet?: string | null;
+  labelIds?: string[] | null;
+  historyId?: string | null;
+  payload?: MimePart | null;
+};
+
+function getHeader(headers: GmailHeader[], name: string): string {
   return (
-    headers?.find((header) => header.name?.toLowerCase() === name.toLowerCase())
+    headers.find((header) => header.name?.toLowerCase() === name.toLowerCase())
       ?.value ?? ""
   );
 }
@@ -10,7 +35,6 @@ function getHeader(headers: any[], name: string): string {
 function parseAddressList(value: string): EmailAddress[] {
   if (!value) return [];
 
-  // Split commas without breaking quoted names or angle-bracket addresses.
   const addresses: string[] = [];
   let current = "";
   let inQuotes = false;
@@ -18,6 +42,7 @@ function parseAddressList(value: string): EmailAddress[] {
 
   for (const char of value) {
     if (char === '"') inQuotes = !inQuotes;
+
     if (!inQuotes && char === "<") angleDepth++;
     if (!inQuotes && char === ">") angleDepth--;
 
@@ -29,7 +54,9 @@ function parseAddressList(value: string): EmailAddress[] {
     }
   }
 
-  if (current.trim()) addresses.push(current.trim());
+  if (current.trim()) {
+    addresses.push(current.trim());
+  }
 
   return addresses
     .map((entry): EmailAddress | null => {
@@ -54,58 +81,59 @@ function parseAddressList(value: string): EmailAddress[] {
     .filter((address): address is EmailAddress => address !== null);
 }
 
-function decodeBase64(data?: string): string {
+function decodeBase64(data?: string | null): string {
   if (!data) return "";
 
   return Buffer.from(data, "base64url").toString("utf-8");
 }
 
-function extractBody(payload: any): string {
-  if (!payload) return "";
+function collectBodyParts(
+  payload: MimePart,
+  result: { plainText: string[]; html: string[] },
+): void {
+  if (payload.filename) return;
 
-  if (payload.body?.data) {
-    return decodeBase64(payload.body.data);
-  }
+  const data = payload.body?.data;
 
-  const parts = payload.parts ?? [];
+  if (data) {
+    const decoded = decodeBase64(data);
 
-  const textPart = parts.find((part: any) => part.mimeType === "text/plain");
-
-  if (textPart?.body?.data) {
-    return decodeBase64(textPart.body.data);
-  }
-
-  const htmlPart = parts.find((part: any) => part.mimeType === "text/html");
-
-  if (htmlPart?.body?.data) {
-    return decodeBase64(htmlPart.body.data);
-  }
-
-  for (const part of parts) {
-    if (part.parts) {
-      const nested = extractBody(part);
-      if (nested) return nested;
+    if (payload.mimeType === "text/plain") {
+      result.plainText.push(decoded);
+    } else if (payload.mimeType === "text/html") {
+      result.html.push(decoded);
     }
   }
 
-  return "";
+  for (const part of payload.parts ?? []) {
+    collectBodyParts(part, result);
+  }
 }
 
-function hasAttachments(payload: any): boolean {
-  if (!payload) return false;
+function extractBody(payload: MimePart): string {
+  const result = {
+    plainText: [] as string[],
+    html: [] as string[],
+  };
 
+  collectBodyParts(payload, result);
+
+  return result.plainText[0] ?? result.html[0] ?? "";
+}
+
+function hasAttachments(payload: MimePart): boolean {
   if (payload.filename) return true;
 
-  return (payload.parts ?? []).some((part: any) => hasAttachments(part));
+  return (payload.parts ?? []).some((part) => hasAttachments(part));
 }
 
-export function normalizeEmail(email: any) {
+export function normalizeEmail(email: GmailMessage) {
   const headers = email.payload?.headers ?? [];
   const labels: string[] = email.labelIds ?? [];
 
   const receivedAt = new Date(Number(email.internalDate));
 
-  if (!email.internalDate || Number.isNaN(receivedAt.getTime())) {
+  if (email.internalDate == null || Number.isNaN(receivedAt.getTime())) {
     throw new Error("Gmail message has an invalid internalDate");
   }
 
@@ -124,14 +152,14 @@ export function normalizeEmail(email: any) {
 
     subject: getHeader(headers, "Subject") || null,
     snippet: email.snippet ?? "",
-    bodyText: extractBody(email.payload),
+    bodyText: extractBody(email.payload ?? {}),
 
     receivedAt,
 
     labels,
     isUnread: labels.includes("UNREAD"),
     isStarred: labels.includes("STARRED"),
-    hasAttachments: hasAttachments(email.payload),
+    hasAttachments: hasAttachments(email.payload ?? {}),
 
     providerHistoryId: email.historyId ?? null,
     providerUpdatedAt: null,

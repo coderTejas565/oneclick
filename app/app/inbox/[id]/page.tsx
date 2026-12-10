@@ -1,13 +1,9 @@
 import { Card, CardContent } from "@/components/ui/card";
-
 import { Badge } from "@/components/ui/badge";
-
 import { Button } from "@/components/ui/button";
-
 import { Separator } from "@/components/ui/separator";
 
 import { ArrowLeft, Sparkles, Clock } from "lucide-react";
-
 import Link from "next/link";
 
 import { EmailActions } from "@/components/email-actions";
@@ -30,6 +26,7 @@ async function getEmail(userId: string, id: string) {
 
 function priorityStyle(priority: string) {
   switch (priority.toLowerCase()) {
+    case "urgent":
     case "high":
       return "bg-red-500/10 text-red-600";
 
@@ -57,7 +54,9 @@ export default async function EmailPage({
   const { id } = await params;
 
   const email = await getEmail(session.user.id, id);
-  const { email: emailData, classification } = email;
+  const { email: emailData, analysis } = email;
+
+  const analysisStatus = analysis?.status ?? "queued";
 
   return (
     <main className="max-w-5xl mx-auto p-6 space-y-6">
@@ -87,18 +86,30 @@ export default async function EmailPage({
           <div className="flex gap-2 flex-wrap">
             <span
               className={`text-xs px-3 py-1 rounded-full ${priorityStyle(
-                classification?.priority ?? "low",
+                analysis?.priority ?? "low",
               )}`}
             >
-              {classification?.priority ?? "low"}
+              {analysis?.priority ?? "low"}
             </span>
 
             <Badge variant="outline">
-              {classification?.category ?? "Other"}
+              {analysis?.category ?? "Pending analysis"}
             </Badge>
 
-            {classification?.actionRequired && (
-              <Badge variant="destructive">Action Required</Badge>
+            {analysisStatus === "processing" && (
+              <Badge variant="secondary">Analyzing...</Badge>
+            )}
+
+            {analysisStatus === "queued" && (
+              <Badge variant="secondary">Waiting for analysis</Badge>
+            )}
+
+            {analysisStatus === "failed" && (
+              <Badge variant="destructive">Analysis failed</Badge>
+            )}
+
+            {analysisStatus === "succeeded" && (
+              <Badge variant="secondary">AI analyzed</Badge>
             )}
           </div>
         </CardContent>
@@ -128,7 +139,7 @@ export default async function EmailPage({
             </div>
 
             <p className="text-sm text-muted-foreground leading-6">
-              {classification?.summary ?? "No AI summary generated"}
+              {analysis?.summary ?? "No AI summary generated yet"}
             </p>
 
             <Separator />

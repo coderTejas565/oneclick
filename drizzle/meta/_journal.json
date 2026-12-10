@@ -8,6 +8,27 @@
       "when": 1795411990965,
       "tag": "0000_initial_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796444204259,
+      "tag": "0001_milky_loki",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796789378549,
+      "tag": "0002_neat_avengers",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796795913514,
+      "tag": "0003_friendly_talos",
+      "breakpoints": true
     }
   ]
 }

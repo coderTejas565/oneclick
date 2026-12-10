@@ -28,9 +28,7 @@ export default function LoginPage() {
       });
 
       if (result.error) {
-        setError(
-          result.error.message || "Something went wrong"
-        );
+        setError(result.error.message || "Something went wrong");
         return;
       }
 
@@ -52,9 +50,7 @@ export default function LoginPage() {
       <div className="relative w-full max-w-md">
         <div className="rounded-2xl border bg-card p-8 shadow-lg">
           <div className="space-y-2 text-center mb-8">
-            <h1 className="text-3xl font-bold tracking-tight">
-              Welcome Back
-            </h1>
+            <h1 className="text-3xl font-bold tracking-tight">Welcome Back</h1>
 
             <p className="text-sm text-muted-foreground">
               Sign in to continue to OneClick
@@ -63,25 +59,19 @@ export default function LoginPage() {
 
           <div className="space-y-5">
             <div className="space-y-2">
-              <label className="text-sm font-medium">
-                Email
-              </label>
+              <label className="text-sm font-medium">Email</label>
 
               <Input
                 type="email"
                 placeholder="tejas@gmail.com"
                 value={email}
-                onChange={(e) =>
-                  setEmail(e.target.value)
-                }
+                onChange={(e) => setEmail(e.target.value)}
               />
             </div>
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-sm font-medium">
-                  Password
-                </label>
+                <label className="text-sm font-medium">Password</label>
 
                 <button
                   type="button"
@@ -95,17 +85,13 @@ export default function LoginPage() {
                 type="password"
                 placeholder="••••••••"
                 value={password}
-                onChange={(e) =>
-                  setPassword(e.target.value)
-                }
+                onChange={(e) => setPassword(e.target.value)}
               />
             </div>
 
             {error && (
               <div className="rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2">
-                <p className="text-sm text-red-500">
-                  {error}
-                </p>
+                <p className="text-sm text-red-500">{error}</p>
               </div>
             )}
 
@@ -114,9 +100,7 @@ export default function LoginPage() {
               onClick={handleLogin}
               disabled={loading}
             >
-              {loading
-                ? "Signing in..."
-                : "Sign In"}
+              {loading ? "Signing in..." : "Sign In"}
             </Button>
           </div>
         </div>

@@ -1,14 +1,16 @@
+import "server-only";
+
 import { GoogleGenAI } from "@google/genai";
+import { getGeminiApiKey } from "./config";
 
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY!,
-});
+let client: GoogleGenAI | undefined;
 
-export async function generateText(prompt: string) {
-  const response = await ai.models.generateContent({
-    model: "gemini-2.5-flash",
-    contents: prompt,
-  });
+export function getGeminiClient(): GoogleGenAI {
+  if (!client) {
+    client = new GoogleGenAI({
+      apiKey: getGeminiApiKey(),
+    });
+  }
 
-  return response.text;
+  return client;
 }

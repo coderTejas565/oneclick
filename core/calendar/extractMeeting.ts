@@ -1,4 +1,4 @@
-import { generateText } from "@/core/ai/client";
+import { generateText } from "@/core/legacy/ai/client";
 
 export async function extractMeeting(email: {
   subject: string | null;

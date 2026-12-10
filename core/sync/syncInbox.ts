@@ -1,5 +1,4 @@
 import { getGoogleClient } from "@/lib/google/client";
-
 import { getGoogleAccountCredentialsForUser } from "@/db/repositories/google-account.repository";
 
 import {
@@ -7,21 +6,42 @@ import {
   completeGmailSync,
   failGmailSync,
   renewGmailSyncLease,
+  createGmailSyncRun,
+  completeGmailSyncRun,
+  failGmailSyncRun,
+  recoverStaleGmailSyncRuns,
 } from "@/db/repositories/sync.repository";
 
 import { processEmail } from "../pipeline/processEmail";
 
 const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.modify";
+const DEFAULT_GMAIL_SYNC_LIMIT = 2;
+
+function getGmailSyncLimit(): number {
+  const configuredLimit = process.env.GMAIL_SYNC_MAX_MESSAGES;
+
+  if (!configuredLimit) {
+    return DEFAULT_GMAIL_SYNC_LIMIT;
+  }
+
+  const limit = Number(configuredLimit);
+
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 500) {
+    throw new Error(
+      "GMAIL_SYNC_MAX_MESSAGES must be an integer between 1 and 500",
+    );
+  }
+
+  return limit;
+}
 
 export async function syncInbox(userId: string) {
-  // 1. Resolve the connected Gmail account.
   const account = await getGoogleAccountCredentialsForUser(userId, GMAIL_SCOPE);
 
   if (!account) {
     throw new Error("Gmail not connected");
   }
 
-  // 2. Acquire an exclusive sync lease.
   const lease = await acquireGmailSyncLease(account.id);
 
   if (!lease) {
@@ -30,33 +50,50 @@ export async function syncInbox(userId: string) {
 
   const { state, leaseToken } = lease;
 
-  try {
-    // 3. Get the Gmail client for this account.
-    const gmail = await getGoogleClient(userId, "gmail", account.id);
+  let syncRunId: string | null = null;
+  let leaseFinalizationAttempted = false;
+  let runFinalizationAttempted = false;
 
-    // 4. Fetch the first page of messages.
+  let discovered = 0;
+  let processed = 0;
+  let failed = 0;
+
+  try {
+    // Recover interrupted runs while this worker owns the mailbox lease.
+    await recoverStaleGmailSyncRuns(account.id);
+
+    // Create the new run only after recovery succeeds.
+    const syncRun = await createGmailSyncRun(account.id);
+    syncRunId = syncRun.id;
+
+    const gmail = await getGoogleClient(userId, "gmail", account.id);
+    const syncLimit = getGmailSyncLimit();
+
+    // Fetch only one page. Do not follow nextPageToken during testing.
     const response = await gmail.users.messages.list({
       userId: "me",
-      maxResults: 20,
+      maxResults: syncLimit,
     });
 
     const messages = response.data.messages ?? [];
+    discovered = messages.length;
 
-    let processed = 0;
-    let failed = 0;
-
-    // 5. Process messages individually.
     for (const message of messages) {
-      if (!message.id) continue;
-
+      // Renew before processing each message.
       const renewed = await renewGmailSyncLease(state.id, leaseToken);
 
       if (!renewed) {
         throw new Error("Gmail sync lease was lost during processing");
       }
 
+      if (!message.id) {
+        failed++;
+        console.error("Gmail returned a message without an ID");
+        continue;
+      }
+
       try {
-        await processEmail(userId, message.id);
+        await processEmail(userId, account.id, message.id);
         processed++;
       } catch (error) {
         failed++;
@@ -64,8 +101,29 @@ export async function syncInbox(userId: string) {
       }
     }
 
-    // 6. Record partial failures without marking the sync successful.
+    const result = {
+      itemsDiscovered: discovered,
+      itemsProcessed: processed,
+      itemsFailed: failed,
+    };
+
+    // Partial failure: finalize the run before releasing the lease.
     if (failed > 0) {
+      runFinalizationAttempted = true;
+
+      const partialRun = await failGmailSyncRun(
+        syncRunId,
+        result,
+        "GMAIL_SYNC_PARTIAL_FAILURE",
+        "partial",
+      );
+
+      if (!partialRun) {
+        throw new Error("Failed to finalize partial Gmail sync run");
+      }
+
+      leaseFinalizationAttempted = true;
+
       const failedSync = await failGmailSync(
         state.id,
         leaseToken,
@@ -80,13 +138,23 @@ export async function syncInbox(userId: string) {
 
       return {
         success: false,
-        discovered: messages.length,
+        discovered,
         processed,
         failed,
       };
     }
 
-    // 7. Complete only when every discovered message was processed.
+    // Success: finalize the run before releasing the lease.
+    runFinalizationAttempted = true;
+
+    const completedRun = await completeGmailSyncRun(syncRunId, result);
+
+    if (!completedRun) {
+      throw new Error("Failed to finalize Gmail sync run");
+    }
+
+    leaseFinalizationAttempted = true;
+
     const completed = await completeGmailSync(state.id, leaseToken);
 
     if (!completed) {
@@ -95,13 +163,46 @@ export async function syncInbox(userId: string) {
 
     return {
       success: true,
-      discovered: messages.length,
+      discovered,
       processed,
       failed,
     };
   } catch (error) {
-    // 8. Release the lease and record failure.
-    await failGmailSync(state.id, leaseToken, "GMAIL_SYNC_FAILED");
+    // Preserve the original error even if failure recording fails.
+    if (!leaseFinalizationAttempted) {
+      leaseFinalizationAttempted = true;
+
+      try {
+        await failGmailSync(state.id, leaseToken, "GMAIL_SYNC_FAILED");
+      } catch (finalizationError) {
+        console.error(
+          "Failed to record Gmail sync failure:",
+          finalizationError,
+        );
+      }
+    }
+
+    if (syncRunId && !runFinalizationAttempted) {
+      runFinalizationAttempted = true;
+
+      try {
+        await failGmailSyncRun(
+          syncRunId,
+          {
+            itemsDiscovered: discovered,
+            itemsProcessed: processed,
+            itemsFailed: failed,
+          },
+          "GMAIL_SYNC_FAILED",
+          "failed",
+        );
+      } catch (runFinalizationError) {
+        console.error(
+          "Failed to record Gmail sync run failure:",
+          runFinalizationError,
+        );
+      }
+    }
 
     throw error;
   }
