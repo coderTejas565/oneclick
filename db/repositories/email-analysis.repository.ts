@@ -334,3 +334,33 @@ export async function releaseEmailAnalysisClaim(input: {
 
   return Boolean(released);
 }
+
+export async function failEmailAnalysis(input: {
+  analysisId: string;
+  claimToken: string;
+  errorCode: string;
+}): Promise<boolean> {
+  const now = new Date();
+
+  const [failed] = await db
+    .update(emailAnalyses)
+    .set({
+      status: "failed",
+      claimToken: null,
+      claimedUntil: null,
+      errorCode: input.errorCode,
+      completedAt: now,
+      updatedAt: now,
+    })
+    .where(
+      and(
+        eq(emailAnalyses.id, input.analysisId),
+        eq(emailAnalyses.status, "processing"),
+        eq(emailAnalyses.claimToken, input.claimToken),
+        gt(emailAnalyses.claimedUntil, now),
+      ),
+    )
+    .returning({ id: emailAnalyses.id });
+
+  return Boolean(failed);
+}

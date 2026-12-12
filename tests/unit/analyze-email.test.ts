@@ -124,4 +124,177 @@ describe("analyzeEmail", () => {
 
     await expect(analyzeEmail(email)).rejects.toThrow("Gemini API unavailable");
   });
+
+  it("supports multiple independent responsibilities", async () => {
+    const analysis: EmailAnalysis = {
+      ...validAnalysis,
+      responsibilities: [
+        {
+          ...validAnalysis.responsibilities[0],
+          title: "Review project proposal",
+        },
+        {
+          title: "Prepare budget estimate",
+          description: "Prepare an estimate for the proposed project.",
+          ownerType: "user",
+          ownerName: null,
+          priority: "high",
+          deadlineText: "by Monday",
+          deadlineType: "explicit",
+          deadlineAt: null,
+        },
+      ],
+      suggestedActions: [],
+    };
+
+    createInteraction.mockResolvedValue({
+      output_text: JSON.stringify(analysis),
+    });
+
+    const result = await analyzeEmail(email);
+
+    expect(result.responsibilities).toHaveLength(2);
+    expect(result.responsibilities.map((item) => item.title)).toEqual([
+      "Review project proposal",
+      "Prepare budget estimate",
+    ]);
+  });
+
+  it("preserves responsibilities owned by someone else", async () => {
+    const analysis: EmailAnalysis = {
+      ...validAnalysis,
+      responsibilities: [
+        {
+          ...validAnalysis.responsibilities[0],
+          ownerType: "other",
+          ownerName: "Alex",
+        },
+      ],
+      suggestedActions: [],
+    };
+
+    createInteraction.mockResolvedValue({
+      output_text: JSON.stringify(analysis),
+    });
+
+    const result = await analyzeEmail(email);
+
+    expect(result.responsibilities[0]).toMatchObject({
+      ownerType: "other",
+      ownerName: "Alex",
+    });
+  });
+
+  it("preserves unclear responsibility ownership", async () => {
+    const analysis: EmailAnalysis = {
+      ...validAnalysis,
+      responsibilities: [
+        {
+          ...validAnalysis.responsibilities[0],
+          ownerType: "unclear",
+          ownerName: null,
+        },
+      ],
+      suggestedActions: [],
+    };
+
+    createInteraction.mockResolvedValue({
+      output_text: JSON.stringify(analysis),
+    });
+
+    const result = await analyzeEmail(email);
+
+    expect(result.responsibilities[0].ownerType).toBe("unclear");
+  });
+
+  it("supports explicit and inferred deadlines", async () => {
+    const analysis: EmailAnalysis = {
+      ...validAnalysis,
+      responsibilities: [
+        {
+          ...validAnalysis.responsibilities[0],
+          title: "Submit proposal",
+          deadlineText: "by Friday",
+          deadlineType: "explicit",
+        },
+        {
+          ...validAnalysis.responsibilities[0],
+          title: "Prepare presentation",
+          deadlineText: "before the next review",
+          deadlineType: "inferred",
+        },
+      ],
+      suggestedActions: [],
+    };
+
+    createInteraction.mockResolvedValue({
+      output_text: JSON.stringify(analysis),
+    });
+
+    const result = await analyzeEmail(email);
+
+    expect(result.responsibilities[0]).toMatchObject({
+      deadlineText: "by Friday",
+      deadlineType: "explicit",
+    });
+
+    expect(result.responsibilities[1]).toMatchObject({
+      deadlineText: "before the next review",
+      deadlineType: "inferred",
+    });
+  });
+
+  it("represents meeting requests as suggestions, not calendar events", async () => {
+    const analysis: EmailAnalysis = {
+      ...validAnalysis,
+      category: "Partnership",
+      responsibilities: [],
+      suggestedActions: [
+        {
+          type: "schedule_meeting",
+          title: "Schedule project discussion",
+          reason: "The sender requested a meeting.",
+          responsibilityIndex: null,
+        },
+      ],
+    };
+
+    createInteraction.mockResolvedValue({
+      output_text: JSON.stringify(analysis),
+    });
+
+    const result = await analyzeEmail(email);
+
+    expect(result.suggestedActions).toEqual([
+      {
+        type: "schedule_meeting",
+        title: "Schedule project discussion",
+        reason: "The sender requested a meeting.",
+        responsibilityIndex: null,
+      },
+    ]);
+
+    expect(createInteraction).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not invent responsibilities for newsletters", async () => {
+    const analysis: EmailAnalysis = {
+      ...validAnalysis,
+      category: "Newsletter",
+      priority: "low",
+      summary: "A newsletter containing product updates.",
+      responsibilities: [],
+      suggestedActions: [],
+    };
+
+    createInteraction.mockResolvedValue({
+      output_text: JSON.stringify(analysis),
+    });
+
+    const result = await analyzeEmail(email);
+
+    expect(result.category).toBe("Newsletter");
+    expect(result.responsibilities).toHaveLength(0);
+    expect(result.suggestedActions).toHaveLength(0);
+  });
 });

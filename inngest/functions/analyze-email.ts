@@ -11,6 +11,7 @@ import {
 import {
   claimEmailAnalysis,
   completeEmailAnalysis,
+  failEmailAnalysis,
   releaseEmailAnalysisClaim,
 } from "@/db/repositories/email-analysis.repository";
 
@@ -90,14 +91,14 @@ export const analyzeEmailFunction = inngest.createFunction(
               ? "ANALYSIS_PROVIDER_REJECTED"
               : "ANALYSIS_PROVIDER_FAILED";
 
-        // Release our lease before Inngest retries or terminates the run.
-        await releaseEmailAnalysisClaim({
-          analysisId,
-          claimToken: claim.claimToken,
-          errorCode,
-        });
-
         if (nonRetryable) {
+          // Permanent failure: persist terminal state before stopping retries.
+          await failEmailAnalysis({
+            analysisId,
+            claimToken: claim.claimToken,
+            errorCode,
+          });
+
           throw new NonRetriableError(
             error instanceof Error
               ? error.message
@@ -105,7 +106,13 @@ export const analyzeEmailFunction = inngest.createFunction(
           );
         }
 
-        // Transient provider, network, and infrastructure errors are retried.
+        // Transient failure: release the lease so Inngest can retry.
+        await releaseEmailAnalysisClaim({
+          analysisId,
+          claimToken: claim.claimToken,
+          errorCode,
+        });
+
         throw error;
       }
     });

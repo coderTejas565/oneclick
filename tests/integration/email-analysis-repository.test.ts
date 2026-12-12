@@ -9,6 +9,8 @@ import { responsibilities } from "@/db/responsibility-schema";
 import {
   claimEmailAnalysis,
   completeEmailAnalysis,
+  failEmailAnalysis,
+  releaseEmailAnalysisClaim,
 } from "@/db/repositories/email-analysis.repository";
 
 import type { EmailAnalysis } from "@/core/ai/schemas/email-analysis.schema";
@@ -335,6 +337,118 @@ describe("Email analysis repository", () => {
         .where(eq(responsibilities.emailId, fixture.email.id));
 
       expect(finalResponsibilities).toHaveLength(3);
+    } finally {
+      await fixture.cleanup();
+    }
+  });
+
+  it("marks an analysis as failed after a permanent error", async () => {
+    const fixture = await createAnalysisFixture();
+
+    try {
+      const claim = await claimEmailAnalysis(fixture.analysis.id);
+
+      if (!claim) {
+        throw new Error("Expected analysis claim");
+      }
+
+      const failed = await failEmailAnalysis({
+        analysisId: fixture.analysis.id,
+        claimToken: claim.claimToken,
+        errorCode: "ANALYSIS_PROVIDER_REJECTED",
+      });
+
+      expect(failed).toBe(true);
+
+      const [stored] = await db
+        .select()
+        .from(emailAnalyses)
+        .where(eq(emailAnalyses.id, fixture.analysis.id));
+
+      expect(stored.status).toBe("failed");
+      expect(stored.errorCode).toBe("ANALYSIS_PROVIDER_REJECTED");
+      expect(stored.completedAt).toBeInstanceOf(Date);
+      expect(stored.claimToken).toBeNull();
+      expect(stored.claimedUntil).toBeNull();
+      expect(stored.isCurrent).toBe(false);
+    } finally {
+      await fixture.cleanup();
+    }
+  });
+
+  it("releases an analysis back to queued after a transient error", async () => {
+    const fixture = await createAnalysisFixture();
+
+    try {
+      const claim = await claimEmailAnalysis(fixture.analysis.id);
+
+      if (!claim) {
+        throw new Error("Expected analysis claim");
+      }
+
+      const released = await releaseEmailAnalysisClaim({
+        analysisId: fixture.analysis.id,
+        claimToken: claim.claimToken,
+        errorCode: "ANALYSIS_PROVIDER_FAILED",
+      });
+
+      expect(released).toBe(true);
+
+      const [stored] = await db
+        .select()
+        .from(emailAnalyses)
+        .where(eq(emailAnalyses.id, fixture.analysis.id));
+
+      expect(stored.status).toBe("queued");
+      expect(stored.errorCode).toBe("ANALYSIS_PROVIDER_FAILED");
+      expect(stored.claimToken).toBeNull();
+      expect(stored.claimedUntil).toBeNull();
+      expect(stored.completedAt).toBeNull();
+    } finally {
+      await fixture.cleanup();
+    }
+  });
+
+  it("prevents an expired worker from failing an analysis after reclaim", async () => {
+    const fixture = await createAnalysisFixture();
+
+    try {
+      const firstClaim = await claimEmailAnalysis(fixture.analysis.id);
+
+      if (!firstClaim) {
+        throw new Error("Expected first claim");
+      }
+
+      await db
+        .update(emailAnalyses)
+        .set({
+          claimedUntil: new Date(Date.now() - 1_000),
+        })
+        .where(eq(emailAnalyses.id, fixture.analysis.id));
+
+      const secondClaim = await claimEmailAnalysis(fixture.analysis.id);
+
+      if (!secondClaim) {
+        throw new Error("Expected second claim");
+      }
+
+      const failed = await failEmailAnalysis({
+        analysisId: fixture.analysis.id,
+        claimToken: firstClaim.claimToken,
+        errorCode: "ANALYSIS_PROVIDER_REJECTED",
+      });
+
+      expect(failed).toBe(false);
+
+      const [stored] = await db
+        .select()
+        .from(emailAnalyses)
+        .where(eq(emailAnalyses.id, fixture.analysis.id));
+
+      expect(stored.status).toBe("processing");
+      expect(stored.claimToken).toBe(secondClaim.claimToken);
+      expect(stored.errorCode).toBeNull();
+      expect(stored.isCurrent).toBe(false);
     } finally {
       await fixture.cleanup();
     }
