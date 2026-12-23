@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { and, eq, gt, lte, or, sql } from "drizzle-orm";
+import { and, eq, gt, lte, ne, or, sql } from "drizzle-orm";
 
 import { db } from "@/db/db";
 import { emailAnalyses } from "@/db/email-analysis-schema";
 import { emails } from "@/db/email-schema";
 import { googleAccounts } from "@/db/google-account-schema";
 import { responsibilities } from "@/db/responsibility-schema";
+import { suggestedActions } from "@/db/suggested-action-schema";
 
 import type {
   EmailAnalysis,
@@ -225,17 +226,20 @@ export async function completeEmailAnalysis(input: {
     let matched = 0;
     let updated = 0;
 
-    // Protect against duplicate responsibilities in one AI response.
-    const seenIncoming = new Set<string>();
+    // Maps each original AI responsibility index to its persisted database ID.
+    // Null means the responsibility could not be safely resolved.
+    const responsibilityIdsByIndex: Array<string | null> = [];
 
-    for (const incoming of input.result.responsibilities) {
+    const seenIncoming = new Map<string, string | null>();
+
+    for (const [index, incoming] of input.result.responsibilities.entries()) {
       const key = responsibilityKey(incoming);
 
+      // Duplicate AI responsibilities reuse the first result's mapping.
       if (seenIncoming.has(key)) {
+        responsibilityIdsByIndex[index] = seenIncoming.get(key) ?? null;
         continue;
       }
-
-      seenIncoming.add(key);
 
       const candidates = existingResponsibilities.filter((existing) =>
         sameResponsibility(existing, incoming),
@@ -243,6 +247,8 @@ export async function completeEmailAnalysis(input: {
 
       // Never guess when multiple existing responsibilities match.
       if (candidates.length > 1) {
+        seenIncoming.set(key, null);
+        responsibilityIdsByIndex[index] = null;
         continue;
       }
 
@@ -266,6 +272,9 @@ export async function completeEmailAnalysis(input: {
           .update(responsibilities)
           .set(updateValues)
           .where(eq(responsibilities.id, existing.id));
+
+        seenIncoming.set(key, existing.id);
+        responsibilityIdsByIndex[index] = existing.id;
 
         continue;
       }
@@ -292,6 +301,84 @@ export async function completeEmailAnalysis(input: {
       }
 
       created++;
+
+      seenIncoming.set(key, createdResponsibility.id);
+      responsibilityIdsByIndex[index] = createdResponsibility.id;
+    }
+
+    // Supersede older unprepared suggestions for this email.
+    // Prepared and dismissed suggestions are intentionally preserved.
+    const supersededActions = await tx
+      .update(suggestedActions)
+      .set({
+        status: "superseded",
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(suggestedActions.emailId, email.id),
+          ne(suggestedActions.analysisId, analysis.id),
+          eq(suggestedActions.status, "pending"),
+        ),
+      )
+      .returning({
+        id: suggestedActions.id,
+      });
+
+    // Persist suggestions from the current analysis.
+    if (input.result.suggestedActions.length > 0) {
+      await tx.insert(suggestedActions).values(
+        input.result.suggestedActions.map((suggestion, suggestionIndex) => {
+          let proposal;
+
+          switch (suggestion.type) {
+            case "draft_reply":
+              proposal = {
+                version: 1 as const,
+                type: "draft_reply" as const,
+                body: suggestion.body,
+              };
+              break;
+
+            case "schedule_meeting":
+              proposal = {
+                version: 1 as const,
+                type: "schedule_meeting" as const,
+                summary: suggestion.summary,
+                description: suggestion.description,
+                proposedTimeText: suggestion.proposedTimeText,
+                location: suggestion.location,
+              };
+              break;
+
+            case "review":
+              proposal = {
+                version: 1 as const,
+                type: "review" as const,
+              };
+              break;
+          }
+
+          const responsibilityId =
+            suggestion.responsibilityIndex === null
+              ? null
+              : (responsibilityIdsByIndex[suggestion.responsibilityIndex] ??
+                null);
+
+          return {
+            userId: googleAccount.userId,
+            googleAccountId: email.googleAccountId,
+            emailId: email.id,
+            analysisId: analysis.id,
+            suggestionIndex,
+            responsibilityId,
+            type: suggestion.type,
+            title: suggestion.title,
+            reason: suggestion.reason,
+            proposal,
+          };
+        }),
+      );
     }
 
     return {
@@ -301,6 +388,10 @@ export async function completeEmailAnalysis(input: {
         created,
         matched,
         updated,
+      },
+      suggestedActions: {
+        created: input.result.suggestedActions.length,
+        superseded: supersededActions.length,
       },
     };
   });

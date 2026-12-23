@@ -44,9 +44,14 @@ const validAnalysis: EmailAnalysis = {
   suggestedActions: [
     {
       type: "review",
-      title: "Review project proposal",
-      reason: "Alex requested a proposal review.",
+      title: "Review proposal",
+      reason: "The sender requested a review.",
       responsibilityIndex: 0,
+      body: null,
+      summary: null,
+      description: null,
+      proposedTimeText: null,
+      location: null,
     },
   ],
 };
@@ -252,9 +257,14 @@ describe("analyzeEmail", () => {
       suggestedActions: [
         {
           type: "schedule_meeting",
-          title: "Schedule project discussion",
+          title: "Schedule a meeting",
           reason: "The sender requested a meeting.",
           responsibilityIndex: null,
+          body: null,
+          summary: "Project discussion",
+          description: null,
+          proposedTimeText: "Sometime next week",
+          location: null,
         },
       ],
     };
@@ -268,9 +278,14 @@ describe("analyzeEmail", () => {
     expect(result.suggestedActions).toEqual([
       {
         type: "schedule_meeting",
-        title: "Schedule project discussion",
+        title: "Schedule a meeting",
         reason: "The sender requested a meeting.",
         responsibilityIndex: null,
+        body: null,
+        summary: "Project discussion",
+        description: null,
+        proposedTimeText: "Sometime next week",
+        location: null,
       },
     ]);
 

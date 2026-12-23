@@ -12,8 +12,14 @@ import {
   failEmailAnalysis,
   releaseEmailAnalysisClaim,
 } from "@/db/repositories/email-analysis.repository";
+import { pendingActions } from "@/db/action-schema";
 
-import type { EmailAnalysis } from "@/core/ai/schemas/email-analysis.schema";
+import { suggestedActions } from "@/db/suggested-action-schema";
+
+import type {
+  EmailAnalysis,
+  ResponsibilityAnalysis,
+} from "@/core/ai/schemas/email-analysis.schema";
 
 import { createEmailFixture } from "../helpers/email-fixture";
 
@@ -72,15 +78,16 @@ async function createAnalysisFixture() {
 }
 
 function createAnalysisResult(
-  items: EmailAnalysis["responsibilities"] = [],
+  items: ResponsibilityAnalysis[] = [],
+  suggestedActions: EmailAnalysis["suggestedActions"] = [],
 ): EmailAnalysis {
   return {
     category: "Partnership",
     priority: "medium",
-    summary: "Alex requests a project proposal review.",
+    summary: "Test email summary",
     confidence: 0.95,
     responsibilities: items,
-    suggestedActions: [],
+    suggestedActions,
   };
 }
 
@@ -229,6 +236,123 @@ describe("Email analysis repository", () => {
     }
   });
 
+  it("persists suggested actions and links them to reconciled responsibilities", async () => {
+    const fixture = await createAnalysisFixture();
+
+    try {
+      const claim = await claimEmailAnalysis(fixture.analysis.id);
+
+      if (!claim) {
+        throw new Error("Expected analysis claim");
+      }
+
+      const suggestions: EmailAnalysis["suggestedActions"] = [
+        {
+          type: "draft_reply",
+          title: "Reply to partnership proposal",
+          reason: "The sender is requesting a response.",
+          responsibilityIndex: 0,
+          body: "Thank you for sharing the proposal. I will review it and get back to you.",
+          summary: null,
+          description: null,
+          proposedTimeText: null,
+          location: null,
+        },
+        {
+          type: "schedule_meeting",
+          title: "Schedule a discussion",
+          reason: "The sender wants to discuss the proposal.",
+          responsibilityIndex: 0,
+          body: null,
+          summary: "Discuss the partnership proposal",
+          description: "Review the proposal and discuss next steps.",
+          proposedTimeText: "Next Tuesday afternoon",
+          location: null,
+        },
+        {
+          type: "review",
+          title: "Review partnership details",
+          reason: "Some details need your attention.",
+          responsibilityIndex: null,
+          body: null,
+          summary: null,
+          description: null,
+          proposedTimeText: null,
+          location: null,
+        },
+      ];
+
+      const responsibility = createResponsibilityInput("Review proposal");
+
+      const result = createAnalysisResult([responsibility], suggestions);
+
+      await completeEmailAnalysis({
+        analysisId: fixture.analysis.id,
+        claimToken: claim.claimToken,
+        result,
+      });
+
+      const storedResponsibilities = await db
+        .select()
+        .from(responsibilities)
+        .where(eq(responsibilities.emailId, fixture.email.id));
+
+      expect(storedResponsibilities).toHaveLength(1);
+
+      const storedActions = await db
+        .select()
+        .from(suggestedActions)
+        .where(eq(suggestedActions.analysisId, fixture.analysis.id));
+
+      expect(storedActions).toHaveLength(3);
+
+      const orderedActions = storedActions.sort(
+        (a, b) => a.suggestionIndex - b.suggestionIndex,
+      );
+
+      expect(orderedActions[0]).toMatchObject({
+        suggestionIndex: 0,
+        type: "draft_reply",
+        title: suggestions[0].title,
+        status: "pending",
+        responsibilityId: storedResponsibilities[0].id,
+        proposal: {
+          version: 1,
+          type: "draft_reply",
+          body: suggestions[0].body,
+        },
+      });
+
+      expect(orderedActions[1]).toMatchObject({
+        suggestionIndex: 1,
+        type: "schedule_meeting",
+        status: "pending",
+        responsibilityId: storedResponsibilities[0].id,
+        proposal: {
+          version: 1,
+          type: "schedule_meeting",
+          summary: "Discuss the partnership proposal",
+          description: "Review the proposal and discuss next steps.",
+          proposedTimeText: "Next Tuesday afternoon",
+          location: null,
+        },
+      });
+
+      expect(orderedActions[2]).toMatchObject({
+        suggestionIndex: 2,
+        type: "review",
+        status: "pending",
+        responsibilityId: null,
+        proposal: {
+          version: 1,
+          type: "review",
+        },
+      });
+    } finally {
+      await fixture.cleanup();
+    }
+  });
+
   it("persists analysis and reconciles responsibilities atomically", async () => {
     const fixture = await createAnalysisFixture();
 
@@ -337,6 +461,370 @@ describe("Email analysis repository", () => {
         .where(eq(responsibilities.emailId, fixture.email.id));
 
       expect(finalResponsibilities).toHaveLength(3);
+    } finally {
+      await fixture.cleanup();
+    }
+  });
+
+  it("maps duplicate AI responsibilities to the same persisted responsibility", async () => {
+    const fixture = await createAnalysisFixture();
+
+    try {
+      const claim = await claimEmailAnalysis(fixture.analysis.id);
+
+      if (!claim) {
+        throw new Error("Expected analysis claim");
+      }
+
+      const duplicateResponsibility = createResponsibilityInput(
+        "Review partnership proposal",
+      );
+
+      const suggestions: EmailAnalysis["suggestedActions"] = [
+        {
+          type: "draft_reply",
+          title: "Prepare response",
+          reason: "A response is needed.",
+          responsibilityIndex: 0,
+          body: "Thank you for the proposal.",
+          summary: null,
+          description: null,
+          proposedTimeText: null,
+          location: null,
+        },
+        {
+          type: "review",
+          title: "Review proposal",
+          reason: "The proposal needs attention.",
+          responsibilityIndex: 1,
+          body: null,
+          summary: null,
+          description: null,
+          proposedTimeText: null,
+          location: null,
+        },
+      ];
+
+      const result = createAnalysisResult(
+        [duplicateResponsibility, { ...duplicateResponsibility }],
+        suggestions,
+      );
+
+      await completeEmailAnalysis({
+        analysisId: fixture.analysis.id,
+        claimToken: claim.claimToken,
+        result,
+      });
+
+      const storedResponsibilities = await db
+        .select()
+        .from(responsibilities)
+        .where(eq(responsibilities.emailId, fixture.email.id));
+
+      expect(storedResponsibilities).toHaveLength(1);
+
+      const storedActions = await db
+        .select()
+        .from(suggestedActions)
+        .where(eq(suggestedActions.analysisId, fixture.analysis.id));
+
+      expect(storedActions).toHaveLength(2);
+
+      expect(storedActions[0].responsibilityId).toBe(
+        storedResponsibilities[0].id,
+      );
+
+      expect(storedActions[1].responsibilityId).toBe(
+        storedResponsibilities[0].id,
+      );
+    } finally {
+      await fixture.cleanup();
+    }
+  });
+
+  it("supersedes only pending suggestions when an email is reanalyzed", async () => {
+    const fixture = await createAnalysisFixture();
+
+    try {
+      // First analysis generates three suggestions.
+      const firstClaim = await claimEmailAnalysis(fixture.analysis.id);
+
+      if (!firstClaim) {
+        throw new Error("Expected first analysis claim");
+      }
+
+      const firstSuggestions: EmailAnalysis["suggestedActions"] = [
+        {
+          type: "draft_reply",
+          title: "Prepare reply",
+          reason: "A response is needed.",
+          responsibilityIndex: null,
+          body: "Thank you for sharing the proposal.",
+          summary: null,
+          description: null,
+          proposedTimeText: null,
+          location: null,
+        },
+        {
+          type: "schedule_meeting",
+          title: "Schedule discussion",
+          reason: "A meeting was requested.",
+          responsibilityIndex: null,
+          body: null,
+          summary: "Discuss the proposal",
+          description: null,
+          proposedTimeText: "Next Tuesday",
+          location: null,
+        },
+        {
+          type: "review",
+          title: "Review details",
+          reason: "Some details need attention.",
+          responsibilityIndex: null,
+          body: null,
+          summary: null,
+          description: null,
+          proposedTimeText: null,
+          location: null,
+        },
+      ];
+
+      await completeEmailAnalysis({
+        analysisId: fixture.analysis.id,
+        claimToken: firstClaim.claimToken,
+        result: createAnalysisResult([], firstSuggestions),
+      });
+
+      const firstStoredActions = await db
+        .select()
+        .from(suggestedActions)
+        .where(eq(suggestedActions.analysisId, fixture.analysis.id));
+
+      expect(firstStoredActions).toHaveLength(3);
+
+      const preparedSuggestion = firstStoredActions.find(
+        (item) => item.type === "draft_reply",
+      );
+
+      const pendingSuggestion = firstStoredActions.find(
+        (item) => item.type === "schedule_meeting",
+      );
+
+      const dismissedSuggestion = firstStoredActions.find(
+        (item) => item.type === "review",
+      );
+
+      if (!preparedSuggestion || !pendingSuggestion || !dismissedSuggestion) {
+        throw new Error("Expected all three initial suggestions");
+      }
+
+      // Create a real pending action for the prepared suggestion.
+      const [pendingAction] = await db
+        .insert(pendingActions)
+        .values({
+          userId: fixture.userId,
+          googleAccountId: fixture.googleAccountId,
+          actionType: "send_email_reply",
+          source: "ai",
+          payload: {
+            version: 1,
+            body: "Thank you for sharing the proposal.",
+          },
+          originalPayload: {
+            version: 1,
+            body: "Thank you for sharing the proposal.",
+          },
+          idempotencyKey: `test-${randomUUID()}`,
+        })
+        .returning({
+          id: pendingActions.id,
+        });
+
+      if (!pendingAction) {
+        throw new Error("Expected pending action to be created");
+      }
+
+      // Simulate the prepared and dismissed user decisions.
+      await db
+        .update(suggestedActions)
+        .set({
+          status: "prepared",
+          pendingActionId: pendingAction.id,
+        })
+        .where(eq(suggestedActions.id, preparedSuggestion.id));
+
+      await db
+        .update(suggestedActions)
+        .set({
+          status: "dismissed",
+        })
+        .where(eq(suggestedActions.id, dismissedSuggestion.id));
+
+      // Create a second analysis run for the same email.
+      const [secondAnalysis] = await db
+        .insert(emailAnalyses)
+        .values({
+          emailId: fixture.email.id,
+          runNumber: 2,
+          status: "queued",
+          modelProvider: "google",
+          modelName: "gemini-3.8-flash",
+          promptVersion: "email-analysis-v1",
+        })
+        .returning();
+
+      if (!secondAnalysis) {
+        throw new Error("Expected second analysis run");
+      }
+
+      const secondClaim = await claimEmailAnalysis(secondAnalysis.id);
+
+      if (!secondClaim) {
+        throw new Error("Expected second analysis claim");
+      }
+
+      const secondSuggestions: EmailAnalysis["suggestedActions"] = [
+        {
+          type: "review",
+          title: "Review updated proposal",
+          reason: "The latest email analysis requires review.",
+          responsibilityIndex: null,
+          body: null,
+          summary: null,
+          description: null,
+          proposedTimeText: null,
+          location: null,
+        },
+      ];
+
+      await completeEmailAnalysis({
+        analysisId: secondAnalysis.id,
+        claimToken: secondClaim.claimToken,
+        result: createAnalysisResult([], secondSuggestions),
+      });
+
+      // Verify previous suggestions and the new suggestion.
+      const storedActions = await db
+        .select()
+        .from(suggestedActions)
+        .where(eq(suggestedActions.emailId, fixture.email.id));
+
+      const storedPrepared = storedActions.find(
+        (item) => item.id === preparedSuggestion.id,
+      );
+
+      const storedPending = storedActions.find(
+        (item) => item.id === pendingSuggestion.id,
+      );
+
+      const storedDismissed = storedActions.find(
+        (item) => item.id === dismissedSuggestion.id,
+      );
+
+      const storedNew = storedActions.find(
+        (item) => item.analysisId === secondAnalysis.id,
+      );
+
+      expect(storedPrepared?.status).toBe("prepared");
+      expect(storedPrepared?.pendingActionId).toBe(pendingAction.id);
+
+      expect(storedPending?.status).toBe("superseded");
+
+      expect(storedDismissed?.status).toBe("dismissed");
+
+      expect(storedNew).toMatchObject({
+        type: "review",
+        title: "Review updated proposal",
+        status: "pending",
+        analysisId: secondAnalysis.id,
+      });
+
+      expect(storedActions).toHaveLength(4);
+    } finally {
+      await fixture.cleanup();
+    }
+  });
+
+  it("rolls back analysis completion when suggested-action persistence fails", async () => {
+    const fixture = await createAnalysisFixture();
+
+    try {
+      const claim = await claimEmailAnalysis(fixture.analysis.id);
+
+      if (!claim) {
+        throw new Error("Expected analysis claim");
+      }
+
+      // Seed an existing suggestion at index 0.
+      // The repository will attempt to insert another suggestion at index 0,
+      // violating the unique (analysisId, suggestionIndex) constraint.
+      await db.insert(suggestedActions).values({
+        userId: fixture.userId,
+        googleAccountId: fixture.googleAccountId,
+        emailId: fixture.email.id,
+        analysisId: fixture.analysis.id,
+        suggestionIndex: 0,
+        type: "review",
+        title: "Existing review",
+        reason: "Already exists.",
+        proposal: {
+          version: 1,
+          type: "review",
+        },
+      });
+
+      const result = createAnalysisResult(
+        [createResponsibilityInput("Prepare project agenda")],
+        [
+          {
+            type: "review",
+            title: "Review project details",
+            reason: "Some details need attention.",
+            responsibilityIndex: 0,
+            body: null,
+            summary: null,
+            description: null,
+            proposedTimeText: null,
+            location: null,
+          },
+        ],
+      );
+
+      await expect(
+        completeEmailAnalysis({
+          analysisId: fixture.analysis.id,
+          claimToken: claim.claimToken,
+          result,
+        }),
+      ).rejects.toThrow();
+
+      // Analysis completion must have rolled back.
+      const [storedAnalysis] = await db
+        .select()
+        .from(emailAnalyses)
+        .where(eq(emailAnalyses.id, fixture.analysis.id));
+
+      expect(storedAnalysis.status).toBe("processing");
+      expect(storedAnalysis.isCurrent).toBe(false);
+      expect(storedAnalysis.result).toBeNull();
+      expect(storedAnalysis.claimToken).toBe(claim.claimToken);
+
+      // Responsibility creation must also have rolled back.
+      const storedResponsibilities = await db
+        .select()
+        .from(responsibilities)
+        .where(eq(responsibilities.emailId, fixture.email.id));
+
+      expect(storedResponsibilities).toHaveLength(0);
+
+      // The original suggestion must remain untouched.
+      const storedActions = await db
+        .select()
+        .from(suggestedActions)
+        .where(eq(suggestedActions.analysisId, fixture.analysis.id));
+
+      expect(storedActions).toHaveLength(1);
+      expect(storedActions[0].title).toBe("Existing review");
     } finally {
       await fixture.cleanup();
     }

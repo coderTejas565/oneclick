@@ -3,6 +3,12 @@ import { headers } from "next/headers";
 import { z } from "zod";
 
 import {
+  invalidRequestError,
+  unauthenticatedError,
+} from "@/core/errors/common-errors";
+import { createErrorResponse } from "@/lib/api/error-response";
+
+import {
   getActionableResponsibilities,
   getResponsibilitiesByStatus,
 } from "@/db/repositories/responsibility.repository";
@@ -17,10 +23,7 @@ export async function GET(request: Request) {
     });
 
     if (!session) {
-      return NextResponse.json(
-        { success: false, error: "Unauthorized" },
-        { status: 401 },
-      );
+      throw unauthenticatedError();
     }
 
     const { searchParams } = new URL(request.url);
@@ -34,10 +37,7 @@ export async function GET(request: Request) {
       const validation = statusSchema.safeParse(status);
 
       if (!validation.success) {
-        return NextResponse.json(
-          { success: false, error: "Invalid responsibility status" },
-          { status: 400 },
-        );
+        throw invalidRequestError("Invalid responsibility status.");
       }
 
       rows = await getResponsibilitiesByStatus(session.user.id, [
@@ -76,14 +76,6 @@ export async function GET(request: Request) {
       responsibilities,
     });
   } catch (error) {
-    console.error("Responsibilities GET error:", error);
-
-    return NextResponse.json(
-      {
-        success: false,
-        error: "Failed to fetch responsibilities",
-      },
-      { status: 500 },
-    );
+    return createErrorResponse(error);
   }
 }

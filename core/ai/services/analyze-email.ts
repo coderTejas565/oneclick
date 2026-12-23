@@ -1,4 +1,3 @@
-
 import "server-only";
 
 import * as z from "zod";
@@ -94,6 +93,7 @@ const geminiResponseSchema = {
         additionalProperties: false,
       },
     },
+
     suggestedActions: {
       type: "array",
       items: {
@@ -112,12 +112,32 @@ const geminiResponseSchema = {
           responsibilityIndex: {
             type: ["integer", "null"],
           },
+          body: {
+            type: ["string", "null"],
+          },
+          summary: {
+            type: ["string", "null"],
+          },
+          description: {
+            type: ["string", "null"],
+          },
+          proposedTimeText: {
+            type: ["string", "null"],
+          },
+          location: {
+            type: ["string", "null"],
+          },
         },
         required: [
           "type",
           "title",
           "reason",
           "responsibilityIndex",
+          "body",
+          "summary",
+          "description",
+          "proposedTimeText",
+          "location",
         ],
         additionalProperties: false,
       },

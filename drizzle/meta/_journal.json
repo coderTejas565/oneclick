@@ -29,6 +29,13 @@
       "when": 1796795913514,
       "tag": "0003_friendly_talos",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797654129499,
+      "tag": "0004_add_suggested_actions",
+      "breakpoints": true
     }
   ]
 }

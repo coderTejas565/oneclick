@@ -17,3 +17,5 @@ export * from "./audit-schema";
 export * from "./email-analysis-schema";
 export * from "./responsibility-schema";
 export * from "./outbox-schema";
+
+export * from "./suggested-action-schema";

@@ -82,6 +82,8 @@ export const emailAnalyses = pgTable(
       table.runNumber,
     ),
 
+    unique("email_analyses_id_email_unique").on(table.id, table.emailId),
+
     // An email can have at most one current successful analysis.
     uniqueIndex("email_analyses_current_email_unique")
       .on(table.emailId)

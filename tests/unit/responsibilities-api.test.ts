@@ -124,8 +124,10 @@ describe("Responsibilities API", () => {
 
       expect(response.status).toBe(401);
       expect(await response.json()).toEqual({
-        success: false,
-        error: "Unauthorized",
+        error: {
+          code: "UNAUTHENTICATED",
+          message: "Authentication required.",
+        },
       });
 
       expect(mocks.getActionableResponsibilities).not.toHaveBeenCalled();
@@ -264,10 +266,14 @@ describe("Responsibilities API", () => {
 
     it("returns 400 for an unsupported status filter", async () => {
       const response = await GET(createGetRequest("invalid"));
-      const body = await response.json();
 
       expect(response.status).toBe(400);
-      expect(body.success).toBe(false);
+      expect(await response.json()).toEqual({
+        error: {
+          code: "INVALID_REQUEST",
+          message: "Invalid responsibility status.",
+        },
+      });
 
       expect(mocks.getActionableResponsibilities).not.toHaveBeenCalled();
       expect(mocks.getResponsibilitiesByStatus).not.toHaveBeenCalled();
@@ -282,8 +288,10 @@ describe("Responsibilities API", () => {
 
       expect(response.status).toBe(500);
       expect(await response.json()).toEqual({
-        success: false,
-        error: "Failed to fetch responsibilities",
+        error: {
+          code: "INTERNAL_SERVER_ERROR",
+          message: "An unexpected error occurred.",
+        },
       });
     });
   });
@@ -297,6 +305,13 @@ describe("Responsibilities API", () => {
       });
 
       expect(response.status).toBe(401);
+      expect(await response.json()).toEqual({
+        error: {
+          code: "UNAUTHENTICATED",
+          message: "Authentication required.",
+        },
+      });
+
       expect(mocks.completeResponsibility).not.toHaveBeenCalled();
     });
 
@@ -414,7 +429,7 @@ describe("Responsibilities API", () => {
       );
     });
 
-    it("rejects an invalid request body", async () => {
+    it("returns validation details for an invalid request body", async () => {
       const response = await PATCH(
         createPatchRequest({
           action: "complete",
@@ -426,10 +441,24 @@ describe("Responsibilities API", () => {
       );
 
       expect(response.status).toBe(400);
+
+      expect(await response.json()).toMatchObject({
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Please correct the invalid fields.",
+          details: [
+            {
+              field: "body",
+              message: expect.any(String),
+            },
+          ],
+        },
+      });
+
       expect(mocks.completeResponsibility).not.toHaveBeenCalled();
     });
 
-    it("rejects a past defer date", async () => {
+    it("returns validation details for a past defer date", async () => {
       const response = await PATCH(
         createPatchRequest({
           action: "defer",
@@ -441,6 +470,20 @@ describe("Responsibilities API", () => {
       );
 
       expect(response.status).toBe(400);
+
+      expect(await response.json()).toMatchObject({
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Please correct the invalid fields.",
+          details: [
+            {
+              field: "deferredUntil",
+              message: "Deferred date must be in the future.",
+            },
+          ],
+        },
+      });
+
       expect(mocks.deferResponsibility).not.toHaveBeenCalled();
     });
 
@@ -453,8 +496,10 @@ describe("Responsibilities API", () => {
 
       expect(response.status).toBe(404);
       expect(await response.json()).toEqual({
-        success: false,
-        error: "Responsibility not found or transition not allowed",
+        error: {
+          code: "RESOURCE_NOT_FOUND",
+          message: "Responsibility not found or transition not allowed.",
+        },
       });
     });
   });

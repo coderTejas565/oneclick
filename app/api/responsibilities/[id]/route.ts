@@ -2,6 +2,15 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { z } from "zod";
 
+import { createErrorResponse } from "@/lib/api/error-response";
+import {
+  invalidJsonError,
+  invalidRequestError,
+  unauthenticatedError,
+  resourceNotFoundError,
+  validationError,
+} from "@/core/errors/common-errors";
+
 import {
   completeResponsibility,
   deferResponsibility,
@@ -49,10 +58,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     });
 
     if (!session) {
-      return NextResponse.json(
-        { success: false, error: "Unauthorized" },
-        { status: 401 },
-      );
+      throw unauthenticatedError();
     }
 
     // 2. Validate the responsibility ID.
@@ -61,47 +67,43 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     const idSchema = z.uuid().safeParse(id);
 
     if (!idSchema.success) {
-      return NextResponse.json(
-        { success: false, error: "Invalid responsibility ID" },
-        { status: 400 },
-      );
+      throw invalidRequestError("Invalid responsibility ID.");
     }
 
-    // 3. Validate the request body.
+    // 3. Parse and validate the request body.
     let body: unknown;
 
     try {
       body = await request.json();
     } catch {
-      return NextResponse.json(
-        { success: false, error: "Invalid JSON body" },
-        { status: 400 },
-      );
+      throw invalidJsonError();
     }
 
     const validation = updateResponsibilitySchema.safeParse(body);
 
     if (!validation.success) {
-      return NextResponse.json(
-        { success: false, error: "Invalid request body" },
-        { status: 400 },
+      throw validationError(
+        validation.error.issues.map((issue) => ({
+          field: issue.path.join(".") || "body",
+          message: issue.message,
+        })),
       );
     }
 
+    // 4. Validate business rules.
     if (
       validation.data.action === "defer" &&
       new Date(validation.data.deferredUntil) <= new Date()
     ) {
-      return NextResponse.json(
+      throw validationError([
         {
-          success: false,
-          error: "Deferred date must be in the future",
+          field: "deferredUntil",
+          message: "Deferred date must be in the future.",
         },
-        { status: 400 },
-      );
+      ]);
     }
 
-    // 4. Execute the requested lifecycle operation.
+    // 5. Execute the requested lifecycle operation.
     const { action } = validation.data;
     const userId = session.user.id;
 
@@ -130,12 +132,8 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     }
 
     if (!updated) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Responsibility not found or transition not allowed",
-        },
-        { status: 404 },
+      throw resourceNotFoundError(
+        "Responsibility not found or transition not allowed.",
       );
     }
 
@@ -152,14 +150,6 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       },
     });
   } catch (error) {
-    console.error("Responsibilities PATCH error:", error);
-
-    return NextResponse.json(
-      {
-        success: false,
-        error: "Failed to update responsibility",
-      },
-      { status: 500 },
-    );
+    return createErrorResponse(error);
   }
 }

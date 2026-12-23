@@ -7,6 +7,30 @@ type ResponsibilityStatus = "open" | "deferred" | "completed" | "dismissed";
 
 type Action = "complete" | "dismiss" | "defer" | "restore";
 
+type ApiErrorResponse = {
+  error: {
+    code: string;
+    message: string;
+  };
+};
+
+function isApiErrorResponse(value: unknown): value is ApiErrorResponse {
+  if (typeof value !== "object" || value === null || !("error" in value)) {
+    return false;
+  }
+
+  const error = value.error;
+
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    "message" in error &&
+    typeof error.code === "string" &&
+    typeof error.message === "string"
+  );
+}
+
 export function ResponsibilityActions({
   responsibilityId,
   status = "open",
@@ -44,10 +68,20 @@ export function ResponsibilityActions({
         },
       );
 
-      const result = await response.json();
+      let result: unknown;
+
+      try {
+        result = await response.json();
+      } catch {
+        throw new Error("The server returned an invalid response.");
+      }
 
       if (!response.ok) {
-        throw new Error(result.error || "Failed to update responsibility");
+        const message = isApiErrorResponse(result)
+          ? result.error.message
+          : "Failed to update responsibility.";
+
+        throw new Error(message);
       }
 
       setDeferOpen(false);

@@ -134,6 +134,12 @@ export const pendingActions = pgTable(
 
     index("pending_actions_account_idx").on(table.googleAccountId),
 
+    unique("pending_actions_id_owner_account_unique").on(
+      table.id,
+      table.userId,
+      table.googleAccountId,
+    ),
+
     check(
       "pending_actions_payload_version_check",
       sql`${table.payloadVersion} > 0`,

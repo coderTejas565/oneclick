@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
 import { db } from "@/db/db";
@@ -171,7 +171,15 @@ describe("Outbox repository", () => {
       }
 
       const retryDelayMs = 60_000;
-      const beforeRetry = Date.now();
+
+      // Capture PostgreSQL's clock instead of the application clock.
+      const databaseTimeResult = await db.execute(
+        sql`SELECT clock_timestamp() AS database_now`,
+      );
+
+      const databaseNow = new Date(
+        databaseTimeResult.rows[0].database_now as string,
+      );
 
       const scheduled = await scheduleOutboxRetry(
         event.id,
@@ -191,8 +199,11 @@ describe("Outbox repository", () => {
       expect(retryEvent.lastErrorCode).toBe("INNGEST_DELIVERY_FAILED");
       expect(retryEvent.claimToken).toBeNull();
       expect(retryEvent.claimedUntil).toBeNull();
+
+      const clockToleranceMs = 1_000;
+
       expect(retryEvent.availableAt.getTime()).toBeGreaterThanOrEqual(
-        beforeRetry + retryDelayMs,
+        databaseNow.getTime() + retryDelayMs - clockToleranceMs,
       );
 
       // It must not be claimable before availableAt.

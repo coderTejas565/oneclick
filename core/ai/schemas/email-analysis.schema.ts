@@ -50,12 +50,46 @@ export const responsibilitySchema = z
     }
   });
 
-export const suggestedActionSchema = z.strictObject({
-  type: z.enum(["draft_reply", "schedule_meeting", "review"]),
+const suggestedActionBase = {
   title: z.string().trim().min(1).max(200),
   reason: z.string().trim().min(1).max(1000),
   responsibilityIndex: z.number().int().nonnegative().nullable(),
-});
+};
+
+export const suggestedActionSchema = z.discriminatedUnion("type", [
+  z.strictObject({
+    ...suggestedActionBase,
+    type: z.literal("draft_reply"),
+
+    body: z.string().trim().min(1).max(10000),
+    summary: z.null(),
+    description: z.null(),
+    proposedTimeText: z.null(),
+    location: z.null(),
+  }),
+
+  z.strictObject({
+    ...suggestedActionBase,
+    type: z.literal("schedule_meeting"),
+
+    body: z.null(),
+    summary: z.string().trim().min(1).max(200),
+    description: z.string().trim().min(1).max(4000).nullable(),
+    proposedTimeText: z.string().trim().min(1).max(500).nullable(),
+    location: z.string().trim().min(1).max(500).nullable(),
+  }),
+
+  z.strictObject({
+    ...suggestedActionBase,
+    type: z.literal("review"),
+
+    body: z.null(),
+    summary: z.null(),
+    description: z.null(),
+    proposedTimeText: z.null(),
+    location: z.null(),
+  }),
+]);
 
 export const emailAnalysisSchema = z
   .strictObject({
