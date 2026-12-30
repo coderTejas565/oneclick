@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { InboxSection } from "@/components/InboxSection";
 import { SyncStatusCard } from "@/components/sync-status-card";
 import { ActionDashboard } from "@/components/action-dashboard";
@@ -92,13 +93,19 @@ export default async function InboxPage() {
   );
 }
 
-function StatCard({ icon, title, value }: any) {
+
+type StatCardProps = {
+  icon: ReactNode;
+  title: string;
+  value: number;
+};
+
+function StatCard({ icon, title, value }: StatCardProps) {
   return (
     <Card>
-      <CardContent className="p-5 flex items-center justify-between ">
+      <CardContent className="flex items-center justify-between p-5">
         <div>
-          <p className="text-sm text-muted-foreground ">{title}</p>
-
+          <p className="text-sm text-muted-foreground">{title}</p>
           <p className="text-3xl font-bold">{value}</p>
         </div>
 

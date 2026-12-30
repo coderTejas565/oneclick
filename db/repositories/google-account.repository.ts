@@ -1,4 +1,6 @@
-import { and, desc, eq } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+
+import { and, desc, eq, or, sql } from "drizzle-orm";
 
 import { db } from "@/db/db";
 
@@ -11,26 +13,263 @@ import {
 
 type PersistGoogleConnectionInput = {
   userId: string;
-
   googleSubject: string;
   email: string;
   displayName: string | null;
-
   grantedScopes: string[];
-
   accessToken: string;
   refreshToken: string | null;
   accessTokenExpiresAt: Date | null;
 };
 
+const DEFAULT_REFRESH_LEASE_MS = 30_000;
+const MAX_REFRESH_LEASE_MS = 120_000;
+
+type RefreshLeaseInput = {
+  googleAccountId: string;
+  leaseDurationMs?: number;
+};
+
+type CredentialLease = {
+  googleAccountId: string;
+  credentialVersion: number;
+  refreshLeaseToken: string;
+  refreshLeaseExpiresAt: Date;
+  ciphertext: Buffer;
+  nonce: Buffer;
+  authTag: Buffer;
+  encryptionKeyVersion: number;
+  accessTokenExpiresAt: Date | null;
+};
+
+export async function acquireCredentialRefreshLease({
+  googleAccountId,
+  leaseDurationMs = DEFAULT_REFRESH_LEASE_MS,
+}: RefreshLeaseInput): Promise<CredentialLease | null> {
+  if (
+    !Number.isSafeInteger(leaseDurationMs) ||
+    leaseDurationMs < 1 ||
+    leaseDurationMs > MAX_REFRESH_LEASE_MS
+  ) {
+    throw new Error("Invalid Google credential refresh lease duration");
+  }
+
+  return db.transaction(async (tx) => {
+    const [account] = await tx
+      .select({ id: googleAccounts.id })
+      .from(googleAccounts)
+      .where(
+        and(
+          eq(googleAccounts.id, googleAccountId),
+          eq(googleAccounts.status, "connected"),
+        ),
+      )
+      .for("update");
+
+    if (!account) return null;
+
+    const refreshLeaseToken = randomUUID();
+
+    const [credentials] = await tx
+      .update(googleCredentials)
+      .set({
+        refreshLeaseToken,
+        refreshLeaseExpiresAt: sql`
+          clock_timestamp() + (${leaseDurationMs} * interval '1 millisecond')
+        `,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(googleCredentials.googleAccountId, googleAccountId),
+          or(
+            sql`${googleCredentials.refreshLeaseToken} IS NULL`,
+            sql`${googleCredentials.refreshLeaseExpiresAt} <= clock_timestamp()`,
+          ),
+          or(
+            sql`${googleCredentials.accessTokenExpiresAt} IS NULL`,
+            sql`${googleCredentials.accessTokenExpiresAt} <= clock_timestamp() + interval '1 minute'`,
+          ),
+        ),
+      )
+      .returning({
+        googleAccountId: googleCredentials.googleAccountId,
+        credentialVersion: googleCredentials.credentialVersion,
+        refreshLeaseToken: googleCredentials.refreshLeaseToken,
+        refreshLeaseExpiresAt: googleCredentials.refreshLeaseExpiresAt,
+        ciphertext: googleCredentials.ciphertext,
+        nonce: googleCredentials.nonce,
+        authTag: googleCredentials.authTag,
+        encryptionKeyVersion: googleCredentials.encryptionKeyVersion,
+        accessTokenExpiresAt: googleCredentials.accessTokenExpiresAt,
+      });
+
+    if (
+      !credentials ||
+      !credentials.refreshLeaseToken ||
+      !credentials.refreshLeaseExpiresAt
+    ) {
+      return null;
+    }
+
+    return {
+      ...credentials,
+      refreshLeaseToken: credentials.refreshLeaseToken,
+      refreshLeaseExpiresAt: credentials.refreshLeaseExpiresAt,
+    };
+  });
+}
+
+type PersistRefreshedCredentialsInput = {
+  googleAccountId: string;
+  credentialVersion: number;
+  refreshLeaseToken: string;
+  encrypted: ReturnType<typeof encryptGoogleTokens>;
+  accessTokenExpiresAt: Date | null;
+};
+
+export async function persistRefreshedCredentials({
+  googleAccountId,
+  credentialVersion,
+  refreshLeaseToken,
+  encrypted,
+  accessTokenExpiresAt,
+}: PersistRefreshedCredentialsInput): Promise<number | null> {
+  return db.transaction(async (tx) => {
+    const [account] = await tx
+      .select({ id: googleAccounts.id })
+      .from(googleAccounts)
+      .where(
+        and(
+          eq(googleAccounts.id, googleAccountId),
+          eq(googleAccounts.status, "connected"),
+        ),
+      )
+      .for("update");
+
+    if (!account) return null;
+
+    const [credentials] = await tx
+      .update(googleCredentials)
+      .set({
+        ...encrypted,
+        accessTokenExpiresAt,
+        credentialVersion: sql`${googleCredentials.credentialVersion} + 1`,
+        refreshLeaseToken: null,
+        refreshLeaseExpiresAt: null,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(googleCredentials.googleAccountId, googleAccountId),
+          eq(googleCredentials.credentialVersion, credentialVersion),
+          eq(googleCredentials.refreshLeaseToken, refreshLeaseToken),
+          sql`${googleCredentials.refreshLeaseExpiresAt} > clock_timestamp()`,
+        ),
+      )
+      .returning({
+        credentialVersion: googleCredentials.credentialVersion,
+      });
+
+    return credentials?.credentialVersion ?? null;
+  });
+}
+
+export async function releaseCredentialRefreshLease(input: {
+  googleAccountId: string;
+  credentialVersion: number;
+  refreshLeaseToken: string;
+}): Promise<boolean> {
+  const [credentials] = await db
+    .update(googleCredentials)
+    .set({
+      refreshLeaseToken: null,
+      refreshLeaseExpiresAt: null,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(googleCredentials.googleAccountId, input.googleAccountId),
+        eq(googleCredentials.credentialVersion, input.credentialVersion),
+        eq(googleCredentials.refreshLeaseToken, input.refreshLeaseToken),
+      ),
+    )
+    .returning({
+      googleAccountId: googleCredentials.googleAccountId,
+    });
+
+  return Boolean(credentials);
+}
+
+export async function markGoogleAccountReauthRequired(input: {
+  googleAccountId: string;
+  credentialVersion: number;
+  refreshLeaseToken: string;
+}): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    const [account] = await tx
+      .select({
+        id: googleAccounts.id,
+        status: googleAccounts.status,
+      })
+      .from(googleAccounts)
+      .where(eq(googleAccounts.id, input.googleAccountId))
+      .for("update");
+
+    if (!account || account.status !== "connected") {
+      return false;
+    }
+
+    const [credentials] = await tx
+      .update(googleCredentials)
+      .set({
+        credentialVersion: sql`${googleCredentials.credentialVersion} + 1`,
+        refreshLeaseToken: null,
+        refreshLeaseExpiresAt: null,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(googleCredentials.googleAccountId, input.googleAccountId),
+          eq(googleCredentials.credentialVersion, input.credentialVersion),
+          eq(googleCredentials.refreshLeaseToken, input.refreshLeaseToken),
+          sql`${googleCredentials.refreshLeaseExpiresAt} > clock_timestamp()`,
+        ),
+      )
+      .returning({
+        googleAccountId: googleCredentials.googleAccountId,
+      });
+
+    if (!credentials) return false;
+
+    await tx
+      .update(googleAccounts)
+      .set({
+        status: "reauth_required",
+        disconnectedAt: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(googleAccounts.id, input.googleAccountId));
+
+    return true;
+  });
+}
+
+/**
+ * Persists a Google OAuth connection.
+ *
+ * Account row is locked before credentials are read or modified.
+ * This serializes reconnects against refresh, disconnect and reauth.
+ */
 export async function persistGoogleConnection(
   input: PersistGoogleConnectionInput,
 ) {
   return db.transaction(async (tx) => {
     const now = new Date();
 
-    // 1. Create the account or reconnect an existing identity.
-    const [account] = await tx
+    // Create the identity if it doesn't exist.
+    // Existing identities are not modified by this statement.
+    await tx
       .insert(googleAccounts)
       .values({
         userId: input.userId,
@@ -43,38 +282,52 @@ export async function persistGoogleConnection(
         lastConnectedAt: now,
         disconnectedAt: null,
       })
-      .onConflictDoUpdate({
+      .onConflictDoNothing({
         target: [googleAccounts.userId, googleAccounts.googleSubject],
-        set: {
-          email: input.email,
-          displayName: input.displayName,
-          status: "connected",
-          grantedScopes: input.grantedScopes,
-          lastConnectedAt: now,
-          disconnectedAt: null,
-          updatedAt: now,
-        },
-      })
-      .returning({
-        id: googleAccounts.id,
       });
+
+    // Lock the identity before inspecting or changing its credentials.
+    const [account] = await tx
+      .select({
+        id: googleAccounts.id,
+        status: googleAccounts.status,
+      })
+      .from(googleAccounts)
+      .where(
+        and(
+          eq(googleAccounts.userId, input.userId),
+          eq(googleAccounts.googleSubject, input.googleSubject),
+        ),
+      )
+      .for("update");
 
     if (!account) {
       throw new Error("Failed to persist Google account");
     }
 
-    // 2. Find credentials from a previous connection.
     const [existingCredentials] = await tx
       .select()
       .from(googleCredentials)
       .where(eq(googleCredentials.googleAccountId, account.id))
-      .limit(1);
+      .for("update");
 
-    // 3. Preserve the existing refresh token if Google
-    //    doesn't issue a new one during reconnection.
     let refreshToken = input.refreshToken;
 
-    if (!refreshToken && existingCredentials) {
+    // A previously invalid refresh token must never be reused.
+    if (account.status === "reauth_required" && !refreshToken) {
+      throw new Error(
+        "Google must provide a new refresh token to restore this account",
+      );
+    }
+
+    // For an ordinary reconnect, Google may omit the refresh token.
+    // Reuse the previous token only when the account wasn't marked
+    // as requiring reauthentication.
+    if (
+      !refreshToken &&
+      existingCredentials &&
+      account.status === "connected"
+    ) {
       const previousTokens = decryptGoogleTokens(account.id, {
         ciphertext: existingCredentials.ciphertext,
         nonce: existingCredentials.nonce,
@@ -85,37 +338,53 @@ export async function persistGoogleConnection(
       refreshToken = previousTokens.refreshToken;
     }
 
-    // This application needs offline access for background sync.
     if (!refreshToken) {
       throw new Error(
         "Google did not provide a refresh token. Reauthorize with consent to enable offline access.",
       );
     }
 
-    // 4. Encrypt the new credential bundle.
     const encrypted = encryptGoogleTokens(account.id, {
       accessToken: input.accessToken,
       refreshToken,
     });
 
-    // 5. Insert or update credentials.
-    await tx
-      .insert(googleCredentials)
-      .values({
+    // Replace credentials and invalidate every previous refresh worker.
+    if (existingCredentials) {
+      await tx
+        .update(googleCredentials)
+        .set({
+          ...encrypted,
+          accessTokenExpiresAt: input.accessTokenExpiresAt,
+          credentialVersion: sql`${googleCredentials.credentialVersion} + 1`,
+          refreshLeaseToken: null,
+          refreshLeaseExpiresAt: null,
+          updatedAt: now,
+        })
+        .where(eq(googleCredentials.googleAccountId, account.id));
+    } else {
+      await tx.insert(googleCredentials).values({
         googleAccountId: account.id,
         ...encrypted,
         accessTokenExpiresAt: input.accessTokenExpiresAt,
         createdAt: now,
         updatedAt: now,
-      })
-      .onConflictDoUpdate({
-        target: googleCredentials.googleAccountId,
-        set: {
-          ...encrypted,
-          accessTokenExpiresAt: input.accessTokenExpiresAt,
-          updatedAt: now,
-        },
       });
+    }
+
+    // Mark the account connected only after valid credentials are ready.
+    await tx
+      .update(googleAccounts)
+      .set({
+        email: input.email,
+        displayName: input.displayName,
+        status: "connected",
+        grantedScopes: input.grantedScopes,
+        lastConnectedAt: now,
+        disconnectedAt: null,
+        updatedAt: now,
+      })
+      .where(eq(googleAccounts.id, account.id));
 
     return {
       googleAccountId: account.id,
@@ -169,31 +438,70 @@ export async function getGoogleAccountForUser(
   return account ?? null;
 }
 
+/**
+ * Disconnects an account and invalidates any in-flight refresh worker.
+ */
+
 export async function disconnectGoogleAccount(
   userId: string,
   googleAccountId: string,
 ) {
-  const now = new Date();
+  return db.transaction(async (tx) => {
+    const [account] = await tx
+      .select({
+        id: googleAccounts.id,
+      })
+      .from(googleAccounts)
+      .where(
+        and(
+          eq(googleAccounts.id, googleAccountId),
+          eq(googleAccounts.userId, userId),
+          or(
+            eq(googleAccounts.status, "connected"),
+            eq(googleAccounts.status, "reauth_required"),
+          ),
+        ),
+      )
+      .for("update");
 
-  const [account] = await db
-    .update(googleAccounts)
-    .set({
-      status: "disconnected",
-      disconnectedAt: now,
-      updatedAt: now,
-    })
-    .where(
-      and(
-        eq(googleAccounts.id, googleAccountId),
-        eq(googleAccounts.userId, userId),
-        eq(googleAccounts.status, "connected"),
-      ),
-    )
-    .returning({
-      id: googleAccounts.id,
-    });
+    if (!account) return null;
 
-  return account ?? null;
+    const now = new Date();
+
+    // Invalidate any in-flight refresh worker.
+    await tx
+      .update(googleCredentials)
+      .set({
+        credentialVersion: sql`${googleCredentials.credentialVersion} + 1`,
+        refreshLeaseToken: null,
+        refreshLeaseExpiresAt: null,
+        updatedAt: now,
+      })
+      .where(eq(googleCredentials.googleAccountId, googleAccountId));
+
+    const [disconnectedAccount] = await tx
+      .update(googleAccounts)
+      .set({
+        status: "disconnected",
+        disconnectedAt: now,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(googleAccounts.id, googleAccountId),
+          eq(googleAccounts.userId, userId),
+          or(
+            eq(googleAccounts.status, "connected"),
+            eq(googleAccounts.status, "reauth_required"),
+          ),
+        ),
+      )
+      .returning({
+        id: googleAccounts.id,
+      });
+
+    return disconnectedAccount ?? null;
+  });
 }
 
 export async function getGoogleAccountCredentialsForUser(
@@ -203,7 +511,10 @@ export async function getGoogleAccountCredentialsForUser(
 ) {
   const conditions = [
     eq(googleAccounts.userId, userId),
-    eq(googleAccounts.status, "connected"),
+    or(
+      eq(googleAccounts.status, "connected"),
+      eq(googleAccounts.status, "reauth_required"),
+    ),
   ];
 
   if (googleAccountId) {
@@ -213,14 +524,15 @@ export async function getGoogleAccountCredentialsForUser(
   const accounts = await db
     .select({
       id: googleAccounts.id,
+      status: googleAccounts.status,
       email: googleAccounts.email,
       grantedScopes: googleAccounts.grantedScopes,
-
       ciphertext: googleCredentials.ciphertext,
       nonce: googleCredentials.nonce,
       authTag: googleCredentials.authTag,
       encryptionKeyVersion: googleCredentials.encryptionKeyVersion,
       accessTokenExpiresAt: googleCredentials.accessTokenExpiresAt,
+      credentialVersion: googleCredentials.credentialVersion,
     })
     .from(googleAccounts)
     .innerJoin(
@@ -240,27 +552,10 @@ export async function getConnectedGoogleAccountForScope(
   userId: string,
   requiredScope: string,
 ) {
-  const [account] = await db
-    .select({
-      id: googleAccounts.id,
-    })
-    .from(googleAccounts)
-    .where(
-      and(
-        eq(googleAccounts.userId, userId),
-        eq(googleAccounts.status, "connected"),
-      ),
-    )
-    .orderBy(desc(googleAccounts.createdAt));
-
-  // Verify scope using the existing credential lookup.
-  if (!account) return null;
-
   const credentials = await getGoogleAccountCredentialsForUser(
     userId,
     requiredScope,
-    account.id,
   );
 
-  return credentials ? { id: credentials.id } : null;
+  return credentials?.status === "connected" ? { id: credentials.id } : null;
 }

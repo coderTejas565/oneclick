@@ -42,3 +42,27 @@ export function validationError(details: ApiErrorDetailDto[]) {
     details,
   });
 }
+
+export function resourceConflictError(message: string) {
+  return new AppError({
+    code: ERROR_CODES.RESOURCE_CONFLICT,
+    message,
+    statusCode: 409,
+  });
+}
+
+export function gmailNotConnectedError() {
+  return new AppError({
+    code: ERROR_CODES.GMAIL_NOT_CONNECTED,
+    message: "Connect a Google account with Gmail access to sync your inbox.",
+    statusCode: 409,
+  });
+}
+
+export function gmailSyncInProgressError() {
+  return new AppError({
+    code: ERROR_CODES.GMAIL_SYNC_IN_PROGRESS,
+    message: "A Gmail synchronization is already in progress.",
+    statusCode: 409,
+  });
+}

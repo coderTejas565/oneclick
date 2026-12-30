@@ -1,57 +1,111 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-
-import { RefreshCw } from "lucide-react";
-
-import { useRouter } from "next/navigation";
 
 type SyncState = {
   status: string;
   lastSyncedAt: string | null;
 };
 
+type ApiErrorResponse = {
+  error?: {
+    message?: string;
+  };
+};
+
+async function getApiErrorMessage(response: Response): Promise<string> {
+  try {
+    const data: ApiErrorResponse = await response.json();
+
+    if (
+      typeof data.error?.message === "string" &&
+      data.error.message.length > 0
+    ) {
+      return data.error.message;
+    }
+  } catch {
+    // Response was not valid JSON.
+  }
+
+  return "Something went wrong. Please try again.";
+}
+
 export function SyncStatusCard() {
   const router = useRouter();
+
   const [loading, setLoading] = useState(false);
-
   const [syncState, setSyncState] = useState<SyncState | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  async function loadStatus() {
-    const res = await fetch("/api/sync/status");
+  async function loadStatus(): Promise<SyncState> {
+    const response = await fetch("/api/sync/status");
 
-    const data = await res.json();
+    if (!response.ok) {
+      throw new Error(await getApiErrorMessage(response));
+    }
 
-    setSyncState(data);
+    return response.json();
   }
 
   async function handleSync() {
     try {
       setLoading(true);
+      setErrorMessage(null);
 
-      const res = await fetch("/api/sync", {
+      const response = await fetch("/api/sync", {
         method: "POST",
       });
 
-      if (!res.ok) {
-        throw new Error("Sync failed");
+      if (!response.ok) {
+        throw new Error(await getApiErrorMessage(response));
       }
 
-      await loadStatus();
+      const status = await loadStatus();
 
+      setSyncState(status);
       router.refresh();
     } catch (error) {
-      console.error(error);
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Unable to sync inbox. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
   }
 
   useEffect(() => {
-    loadStatus();
+    let ignore = false;
+
+    async function fetchInitialStatus() {
+      try {
+        const status = await loadStatus();
+
+        if (!ignore) {
+          setSyncState(status);
+        }
+      } catch (error) {
+        if (!ignore) {
+          setErrorMessage(
+            error instanceof Error
+              ? error.message
+              : "Unable to load sync status.",
+          );
+        }
+      }
+    }
+
+    void fetchInitialStatus();
+
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   return (
@@ -76,6 +130,12 @@ export function SyncStatusCard() {
               : "Never"}
           </p>
         </div>
+
+        {errorMessage && (
+          <p role="alert" className="text-sm text-destructive">
+            {errorMessage}
+          </p>
+        )}
 
         <Button onClick={handleSync} disabled={loading}>
           <RefreshCw

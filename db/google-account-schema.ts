@@ -141,6 +141,14 @@ export const googleCredentials = pgTable(
       withTimezone: true,
     }),
 
+    credentialVersion: integer("credential_version").notNull().default(1),
+
+    refreshLeaseToken: uuid("refresh_lease_token"),
+
+    refreshLeaseExpiresAt: timestamp("refresh_lease_expires_at", {
+      withTimezone: true,
+    }),
+
     createdAt: timestamp("created_at", {
       withTimezone: true,
     })
@@ -168,6 +176,25 @@ export const googleCredentials = pgTable(
     check(
       "google_credentials_key_version_check",
       sql`${table.encryptionKeyVersion} > 0`,
+    ),
+    check(
+      "google_credentials_version_positive_check",
+      sql`${table.credentialVersion} > 0`,
+    ),
+
+    check(
+      "google_credentials_refresh_lease_consistency_check",
+      sql`
+    (
+      ${table.refreshLeaseToken} IS NULL
+      AND ${table.refreshLeaseExpiresAt} IS NULL
+    )
+    OR
+    (
+      ${table.refreshLeaseToken} IS NOT NULL
+      AND ${table.refreshLeaseExpiresAt} IS NOT NULL
+    )
+  `,
     ),
   ],
 );

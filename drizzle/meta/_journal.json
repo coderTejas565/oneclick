@@ -36,6 +36,13 @@
       "when": 1797654129499,
       "tag": "0004_add_suggested_actions",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798261636940,
+      "tag": "0005_slow_junta",
+      "breakpoints": true
     }
   ]
 }

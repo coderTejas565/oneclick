@@ -3,6 +3,8 @@ import { headers } from "next/headers";
 
 import { auth } from "@/lib/auth";
 import { syncInbox } from "@/core/sync/syncInbox";
+import { toApiErrorResponse } from "@/core/errors/error-handler";
+import { unauthenticatedError } from "@/core/errors/common-errors";
 
 export async function POST() {
   try {
@@ -11,30 +13,25 @@ export async function POST() {
     });
 
     if (!session) {
-      return NextResponse.json(
-        {
-          error: "Unauthorized",
-        },
-        {
-          status: 401,
-        },
-      );
+      throw unauthenticatedError();
     }
 
     const result = await syncInbox(session.user.id);
 
     return NextResponse.json(result);
   } catch (error) {
-    console.error("sync inbox error", error);
+    const response = toApiErrorResponse(error);
 
-    return NextResponse.json(
-      {
-        success: false,
-        error: "Sync failed",
-      },
-      {
-        status: 500,
-      },
-    );
+    if (response.statusCode >= 500) {
+      // Never log the raw provider error or request configuration.
+      console.error("[gmail-sync] Request failed", {
+        statusCode: response.statusCode,
+        errorCode: response.body.error.code,
+      });
+    }
+
+    return NextResponse.json(response.body, {
+      status: response.statusCode,
+    });
   }
 }

@@ -1,5 +1,16 @@
-import { getGoogleClient } from "@/lib/google/client";
 import { getGoogleAccountCredentialsForUser } from "@/db/repositories/google-account.repository";
+
+import {
+  getGoogleClient,
+  GoogleReauthenticationRequiredError,
+} from "@/lib/google/client";
+
+import { AppError } from "@/core/errors/app-error";
+
+import {
+  gmailSyncInProgressError,
+  gmailNotConnectedError,
+} from "@/core/errors/common-errors";
 
 import {
   acquireGmailSyncLease,
@@ -35,17 +46,41 @@ function getGmailSyncLimit(): number {
   return limit;
 }
 
+function getSafeErrorCode(error: unknown): string {
+  if (error instanceof AppError) {
+    return error.code;
+  }
+
+  return "UNEXPECTED_ERROR";
+}
+
+function logSyncError(
+  event: string,
+  error: unknown,
+  syncRunId?: string | null,
+): void {
+  console.error("[gmail-sync]", {
+    event,
+    errorCode: getSafeErrorCode(error),
+    ...(syncRunId ? { syncRunId } : {}),
+  });
+}
+
 export async function syncInbox(userId: string) {
   const account = await getGoogleAccountCredentialsForUser(userId, GMAIL_SCOPE);
 
   if (!account) {
-    throw new Error("Gmail not connected");
+    throw gmailNotConnectedError();
+  }
+
+  if (account.status === "reauth_required") {
+    throw new GoogleReauthenticationRequiredError();
   }
 
   const lease = await acquireGmailSyncLease(account.id);
 
   if (!lease) {
-    throw new Error("Gmail synchronization is already running");
+    throw gmailSyncInProgressError();
   }
 
   const { state, leaseToken } = lease;
@@ -88,7 +123,12 @@ export async function syncInbox(userId: string) {
 
       if (!message.id) {
         failed++;
-        console.error("Gmail returned a message without an ID");
+
+        console.error("[gmail-sync]", {
+          event: "message_missing_id",
+          errorCode: "GMAIL_MESSAGE_ID_MISSING",
+        });
+
         continue;
       }
 
@@ -97,7 +137,7 @@ export async function syncInbox(userId: string) {
         processed++;
       } catch (error) {
         failed++;
-        console.error("Sync failed for:", message.id, error);
+        logSyncError("message_processing_failed", error, syncRunId);
       }
     }
 
@@ -174,11 +214,11 @@ export async function syncInbox(userId: string) {
 
       try {
         await failGmailSync(state.id, leaseToken, "GMAIL_SYNC_FAILED");
-      } catch (finalizationError) {
-        console.error(
-          "Failed to record Gmail sync failure:",
-          finalizationError,
-        );
+      } catch {
+        console.error("[gmail-sync]", {
+          event: "lease_failure_finalization_failed",
+          syncRunId,
+        });
       }
     }
 
@@ -196,11 +236,11 @@ export async function syncInbox(userId: string) {
           "GMAIL_SYNC_FAILED",
           "failed",
         );
-      } catch (runFinalizationError) {
-        console.error(
-          "Failed to record Gmail sync run failure:",
-          runFinalizationError,
-        );
+      } catch {
+        console.error("[gmail-sync]", {
+          event: "run_failure_finalization_failed",
+          syncRunId,
+        });
       }
     }
 

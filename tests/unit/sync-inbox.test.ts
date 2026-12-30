@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { GoogleReauthenticationRequiredError } from "@/lib/google/client";
 
 const mocks = vi.hoisted(() => ({
   getGoogleClient: vi.fn(),
   getGoogleAccountCredentialsForUser: vi.fn(),
+
+  GoogleReauthenticationRequiredError: class extends Error {},
 
   acquireGmailSyncLease: vi.fn(),
   completeGmailSync: vi.fn(),
@@ -19,6 +22,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/google/client", () => ({
   getGoogleClient: mocks.getGoogleClient,
+  GoogleReauthenticationRequiredError:
+    mocks.GoogleReauthenticationRequiredError,
 }));
 
 vi.mock("@/db/repositories/google-account.repository", () => ({
@@ -287,5 +292,40 @@ describe("syncInbox", () => {
     );
 
     expect(mocks.failGmailSyncRun).not.toHaveBeenCalled();
+  });
+
+  it("rejects accounts requiring reauthentication before acquiring a lease", async () => {
+    mocks.getGoogleAccountCredentialsForUser.mockResolvedValue({
+      ...account,
+      status: "reauth_required",
+    });
+
+    await expect(syncInbox("user-1")).rejects.toBeInstanceOf(
+      GoogleReauthenticationRequiredError,
+    );
+
+    expect(mocks.acquireGmailSyncLease).not.toHaveBeenCalled();
+    expect(mocks.createGmailSyncRun).not.toHaveBeenCalled();
+  });
+
+  it("does not expose message IDs or raw errors in logs", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+
+    const sensitiveError = new Error("Sensitive provider response");
+
+    mocks.processEmail.mockRejectedValue(sensitiveError);
+
+    await syncInbox("user-1");
+
+    const loggedOutput = JSON.stringify(consoleError.mock.calls);
+
+    expect(loggedOutput).not.toContain("message-1");
+    expect(loggedOutput).not.toContain("Sensitive provider response");
+    expect(loggedOutput).toContain("message_processing_failed");
+    expect(loggedOutput).toContain("UNEXPECTED_ERROR");
+
+    consoleError.mockRestore();
   });
 });

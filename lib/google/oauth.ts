@@ -55,3 +55,44 @@ export function getGoogleAuthorizationUrl(state: string): string {
     state,
   });
 }
+
+/**
+ * OAuth client dedicated to refreshing Google credentials.
+ *
+ * Token refresh is a POST request with an ambiguous outcome on timeout.
+ * Disable automatic retries and bound the HTTP request duration.
+ */
+export function createGoogleTokenRefreshClient() {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+  const redirectUri = process.env.GOOGLE_REDIRECT_URI;
+
+  if (!clientId || !clientSecret || !redirectUri) {
+    throw new Error("Missing required Google OAuth environment variables");
+  }
+
+  const oauth2Client = new google.auth.OAuth2(
+    clientId,
+    clientSecret,
+    redirectUri,
+  );
+
+  const tokenEndpoint = "https://oauth2.googleapis.com/token";
+
+  oauth2Client.transporter.interceptors.request.add({
+    resolved: async (config) => {
+      if (config.url.toString() === tokenEndpoint) {
+        config.timeout = 10_000;
+
+        config.retryConfig = {
+          ...config.retryConfig,
+          retry: 0,
+        };
+      }
+
+      return config;
+    },
+  });
+
+  return oauth2Client;
+}
